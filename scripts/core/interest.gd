@@ -1,18 +1,17 @@
 class_name Interest
 extends RefCounted
 
-## What the dedicated server tells each person about the wizards and spells around them (Stage 4 of
-## docs/handoff/29_authoritative_server.md). A person's screen shows a window of the world, and a
-## modified client reads everything it is sent, so the server sends a wizard to a person only while
-## that person's screen could show it: inside the window (and a margin, so it is already there when
-## it walks in), not faded out by Sneak (unless the person's own Hex star is on it), not behind
-## smoke or an eclipse, not in the dark where no light falls. These are the tests a brain's eyes
-## use (`Eyes`), so a person and a brain see by one rule. A person who has fallen is sent what a
-## living wizard they are watching would be sent.
+## What the dedicated server tells each person about the wizards and spells around them (#475).
+## A person's screen shows a window of the world, and a modified client reads everything it is sent,
+## so the server sends a wizard to a person only while that person's screen could show it: inside
+## the window (and a margin, so it is already there when it walks in), not faded out by Sneak
+## (unless the person's own Hex star is on it), not behind smoke or an eclipse, not in the dark
+## where no light falls. These are the tests a brain's eyes use (`Eyes`), so a person and a brain
+## see by one rule. A person who has fallen is sent what a living wizard they are watching would be
+## sent.
 ##
-## `seen` is worked out once for every snapshot (Net._physics_process) and read by the wizards'
-## synchronizers (WizardNet.share), the snapshot's list of those shown, the creatures' feed and
-## the casts' audience.
+## `seen` is worked out once for every snapshot (`Net._physics_process`) and read by the snapshot's
+## list of shown wizards (`NetSnapshot`), the creatures' feed, and the casts' audience.
 
 # seconds ahead the margin must cover: the delay a client draws others behind (two snapshot gaps),
 # one snapshot gap, and the worst half round trip the game keeps (ping above 500 ms is a disconnect)

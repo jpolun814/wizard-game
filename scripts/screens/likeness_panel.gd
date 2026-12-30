@@ -1,8 +1,8 @@
 class_name LikenessPanel
 extends CanvasLayer
 
-## The wizard maker, opened in the waiting room by the words at the glowing spot on the hill: a
-## wizard is made of parts, and each is chosen here (see PartsLook).
+## The wizard maker, opened in the waiting room by the words at the magic mirror: a wizard is made
+## of parts, and each is chosen here (see PartsLook).
 ## Docked compactly on the left edge so the real wizard stays visible in the center of the screen
 ## while you try out parts, colors, and casts.
 ## What is chosen is put on the wizard at once, kept for next time (see GameSettings) and told to

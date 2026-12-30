@@ -40,8 +40,6 @@ const FOLLOW_GAP := 110.0
 const FOLLOW_REACH := 1100.0   # and goes no farther than this to find them
 const SPIT_RANGE := 480.0       # a ranged enemy fires from this far away
 const SPIT_STAND_RANGE := 300.0 # and stops walking once it is this close
-# a fainted enemy stands up with this much stamina, after Wizard.FAINT_TIME
-const GET_UP := 10.0
 ## What any creature says of itself to a machine that comes in after it was made (StandingCasts),
 ## besides what its own `standing` says where it has one.
 const RAISED := ["max_hp", "hp", "hit_bonus", "facing", "spawn_left", "rises"]
@@ -92,16 +90,10 @@ var master: Wizard:
 		_was_raised = wizard != null
 var hp := 30
 var max_hp := 30
-# a Faint takes all of it; it comes back as a wizard's does, and the enemy stands up when there is
-# enough
-var stamina := 100.0
-var faint_stays := false  # a Faint on it is not slept off (the tutorial's skeleton)
-# a practice dummy that can be beaten: it falls and stays down (the tutorial's)
-var felled_stays := false
+var faint_stays := false  # a Faint on it is not slept off (the tutorial's giant)
 var facing := 1.0
 ## When a shooter fires first, in seconds from when a wizard comes into its sight. Setting it
-## replaces the seeded draw made in _ready; a place that needs a known number of blows (the
-## tutorial's veil rows) sets it.
+## replaces the seeded draw made in _ready (used by tests that need a deterministic shot timing).
 var first_shot := -1.0:
 	set(seconds):
 		first_shot = seconds
@@ -139,7 +131,7 @@ var _slow_time: float:
 var _knock_x := 0.0
 var _drift := Vector2.ZERO  # a pull (a Black Hole's) that fades
 var _dead := false
-var _fainted := false  # knocked out by a Faint: down until its stamina has come back to GET_UP
+var _fainted := false  # knocked out by a Faint: down until _faint_left runs out
 var _faint_left := 0.0  # seconds a fainted enemy still lies there
 var _status := StatusEffects.new()  # the timed conditions above, each a Timer
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
@@ -162,7 +154,7 @@ var _charge := 0.0       # counting down to a shot
 var _flash := 0.0
 var _body_size := Vector2(30, 40)  # the hitbox, in world pixels
 var _body_center := Vector2(0, -20)
-# draws health bar, ice, shield and charge glows on top of the sprite
+# draws health bar and charge glows on top of the sprite
 var _overlay: Node2D
 var _material: ShaderMaterial
 @onready var _visual: AnimatedSprite2D = $Visual
@@ -322,8 +314,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_cooldown -= delta
 	_since_hit += delta
-	if (kinds[kind].effect == "dummy" and _since_hit > 3.0 and not felled_stays
-			and SpellTargets.decides()):
+	if kinds[kind].effect == "dummy" and _since_hit > 3.0 and SpellTargets.decides():
 		hp = max_hp  # a dummy heals as soon as you stop (where the blows are decided: elsewhere
 		# its health is the server's word, and a copy that mended itself undid every word of it)
 	_knock_x = move_toward(_knock_x, 0.0, KNOCK_DECAY * delta)
@@ -370,7 +361,6 @@ func _lies_fainted(delta: float) -> bool:
 	if _faint_left > 0.0 or faint_stays:
 		return true
 	_fainted = false
-	stamina = GET_UP
 	if _visual.sprite_frames.has_animation("idle"):
 		_visual.play("idle")
 	return false
@@ -618,7 +608,6 @@ func _shot_at(origin: Vector2, at: Vector2, dmg: int) -> void:
 ## Damage from a spell of the given school. Weak to a school takes double; resisting it takes
 ## nothing.
 ## A frozen enemy hit by force or earth shatters out of the ice and takes extra.
-## A Barrier negates only a projectile (shot true); anything else gets through it.
 func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> void:
 	if _dead or spawn_left > 0.0 or puppet or not SpellTargets.decides():
 		return
@@ -644,7 +633,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 	# (a blow past the last of its strength counts only for what was left)
 	var counted := float(dealt) + minf(float(hp), 0.0)
 	_since_hit = 0.0
-	if data.effect == "dummy" and hp <= 0 and not felled_stays:
+	if data.effect == "dummy" and hp <= 0:
 		hp = max_hp  # a dummy is never beaten: it stands up again
 	_flash = 1.0
 	var weak := dealt > amount
@@ -729,13 +718,12 @@ func is_drawing_back() -> bool:
 	return _windup > 0.0
 
 
-## A Faint: all the stamina goes and the enemy drops to the ground for Wizard.FAINT_TIME seconds.
+## A Faint: knocks the enemy out for `seconds` (default Wizard.FAINT_TIME).
 func faint(seconds := Wizard.FAINT_TIME) -> void:
 	if _dead or _fainted:
 		return
 	_fainted = true
 	_lie_side = facing
-	stamina = 0.0
 	_faint_left = seconds
 	_windup = 0.0
 	_charge = 0.0
@@ -910,7 +898,7 @@ func _draw() -> void:
 	draw_colored_polygon(points, Color(0, 0, 0, 0.3 * fade))
 
 
-## Things drawn over the sprite: the shot charging, the ice block and the health bar.
+## Things drawn over the sprite: the shot charging glow and the health bar.
 func _draw_overlay() -> void:
 	if _dead:
 		return

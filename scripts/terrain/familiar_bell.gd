@@ -1,7 +1,7 @@
 class_name FamiliarBell
 extends FallingPage
 
-## A familiar's bell (33_familiars.md): a hand bell, enameled in its school's color and glowing with
+## A familiar's bell: a hand bell, enameled in its school's color and glowing with
 ## it, so the school can be seen from afar. Touching it and pressing Tab bonds the wizard with
 ## the familiar that answers to it (`Arena.bond`); the bell goes, and the bell of a familiar the
 ## wizard had before is put down on the same spot. It is a FallingPage, so in the sky it drifts as
@@ -57,7 +57,7 @@ func _ready() -> void:
 	_hint.position = Vector2(-90.0, -FLOAT - 70.0)
 	_hint.size = Vector2(180.0, 20.0)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.text = "Press Tab to bond"  # the owner's line (33_familiars.md)
+	_hint.text = "Press Tab to bond"
 	_hint.visible = false
 	add_child(_hint)
 	var notifier := VisibleOnScreenNotifier2D.new()

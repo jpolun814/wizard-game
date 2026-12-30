@@ -63,8 +63,8 @@ const SHADE_STEP := 0.02
 const SWIM_DEPTH := 44.0
 var width := 200.0
 var depth := 90.0
-# the sea of the ocean world (chapter 20): fixed water over the whole world, which never flows, and
-# a wizard out of its depth in it swims
+# the sea of the ocean world (`13_special_worlds.md`): fixed water over the whole world, which never
+# flows, and a wizard out of its depth in it swims
 var deep := false
 var lava := false
 # lava from a volcano's eruption: it dulls as it cools, burns the whole time, and is gone when cold

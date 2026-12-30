@@ -3,9 +3,9 @@ extends RefCounted
 
 ## A wizard made of parts: skin, outfit and its color, hair, beard, hat and a weapon. The whole
 ## choice is kept as one String, the look, which is what
-## the game passes around everywhere (the settings, the network, the epilogue). "parts:3:" and then
-## the values in ORDER, joined with dots. (Looks of "parts:1:" and "parts:2:", from before the
-## voices, the trim and the boots were chosen, are still read: see `decode`.)
+## the game passes around everywhere (the settings, the network, the epilogue). "parts:4:" and then
+## the values in ORDER, joined with dots. (Looks of "parts:1:" through "parts:3:", from before the
+## voices, trim, boots and extras were chosen, are still read: see `decode`.)
 ## The parts themselves, and what each can be, are in res://art/parts/manifest.json (see
 ## PartFrames).
 
@@ -68,11 +68,6 @@ static func default_config() -> Dictionary:
 
 static func default_look() -> String:
 	return DEFAULT_LOOK
-
-
-## True for a look made of parts, valid or not.
-static func is_parts(look: String) -> bool:
-	return look.begins_with("parts:")
 
 
 ## True for a look made of parts whose every value is one the parts have. A look arrives over the

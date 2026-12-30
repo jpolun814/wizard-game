@@ -26,7 +26,7 @@ extends Node
 ## for no clock}
 ##   chant        a person or an AI finished a chant: id ritual accuracy unfinished
 ##   book         a wizard's pages, when they change: id pages levels (page -> how many copies)
-##                and familiar (its school, or "" for none; 33_familiars.md)
+##                and familiar (its school, or "" for none)
 ##   familiar     a bond or a swap: wizard (its id), school (the new one), from (the one it had, or
 ##                ""), at (x y)
 ##   cast         a spell went off: id spell targeting x y aim stamina
@@ -36,10 +36,7 @@ extends Node
 ## scores that were above zero
 ##   hit          a wizard took a blow: victim by with(the class that struck) amount max_stamina x y
 ##               (also what a breath run out takes, about once a second: with drowning, ice or
-##               Vacuum, see Lungs.tell_loss). Under the dedicated server a person's log has the
-##               blows their wizard took and struck, as that server tells them (see BlowNews): `by`
-##               null too for a striker they were not shown; victim, x, y null for a victim they
-##               were not shown; max_stamina null for any victim but their own
+##               Vacuum, see Lungs.tell_loss)
 ## heal a wizard mended: id amount; fall a wizard fell: id x y; page a wizard read a page: id page x
 ## y
 ## terrain the ground once, as the world begins: width height in 32 px tiles; terrain_row one a row
@@ -83,7 +80,6 @@ var arena: Node
 # been written: of this world only, as the recorder is (the performance log reads both)
 var recent: Array = []
 var counts := {}
-var _path := ""
 var _log: JsonLog
 var _clock := 0.0
 var _wizard_in := 0.0
@@ -161,7 +157,6 @@ func _ready() -> void:
 	_log = JsonLog.create("%s/match_%s" % [folder, stem])
 	if _log == null:
 		return
-	_path = _log.path
 	(arena as Arena).recorder = self
 	_write("head",
 		{"seed": arena.state.seed_base, "stage": arena.state.stage, "world": String(arena.name),
@@ -181,15 +176,13 @@ func _exit_tree() -> void:
 		(arena as Arena).recorder = null
 
 
-## The person is out of the match, or has won: the world's file is closed now (in a network match it
-## goes to the machine that keeps the game).
+## The person is out of the match, or has won: the world's file is closed now.
 static func finish(world: Arena) -> void:
 	if world.recorder != null:
 		world.recorder._close()
 
 
-## Ends the log, which is then packed. In a network match the packed file is given to Net, which
-## sends it and deletes it once the other machine has it.
+## Ends the log, which is then packed in the background.
 func _close() -> void:
 	if not _recording():
 		return

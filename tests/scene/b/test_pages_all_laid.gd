@@ -1,8 +1,7 @@
 extends GutTest
 
 ## Every world lays all the unique pages and bells the match gives it (#415), and every copy that
-## fits: none nearer than CaveSpots.GAP to a page or a bell (copies that don't fit a world are
-## dropped: docs/handoff/32_charging_and_levels.md).
+## fits: none nearer than CaveSpots.GAP to a page or a bell (copies that don't fit are dropped).
 
 const SEATS := 8
 const STAGES := 4

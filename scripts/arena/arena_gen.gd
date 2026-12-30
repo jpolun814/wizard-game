@@ -5,13 +5,10 @@ extends RefCounted
 ## an Arena), and given to whatever draws or
 ## measures it, so two scenes never share a width or a hall.
 
-## Builds a random arena out of chunks. The ground is not flat: each chunk has a shape of its own (a
-## hill, a dip,
-## a slope up or down, a step or a plateau), and the chunk's platforms, pillars and mounds stand on
-## that ground,
-## so they keep their place above it. Neighboring columns never differ by more than one tile, so
-## every slope is a
-## walkable stair: the wizard and the enemies hop up one tile at a time.
+## Builds an arena out of chunks. The ground is not flat: each chunk has a shape of its own (a
+## hill, a dip, a slope up or down, a step or a plateau). Neighboring columns never differ by more
+## than one tile, so every slope is a walkable stair: the wizard and the enemies hop up one tile at
+## a time.
 
 const TILE := 32
 const CHUNK_WIDTH := 6
@@ -29,13 +26,6 @@ const MAX_DIP := 1.2     # how far, in rows, the ground may drop below the flat 
 const GROUND := 0
 const STONE := 1
 
-## The six rows above the ground, top row first, in each chunk. S is stone, . air. Everything here
-## sits
-## on the chunk's own ground, so a hill lifts its pillars and platforms with it.
-const CHUNKS := [
-	# Open ground. There are no platforms: a player who wants a ledge draws a Stone Wall.
-	["......", "......", "......", "......", "......", "......", "......", "......"],
-]
 ## Each level has its own look: the biome's ground tiles, the backdrop behind it and the things
 ## standing about on
 ## the ground (art/props, drawn at their own pixel size).
@@ -65,8 +55,8 @@ var world_size := Vector2i.ZERO
 var sky_xl := 0
 var castle_hall: Array = []  # the rooms inside the castle, as rectangles of tiles
 var sky_floor := PackedInt32Array()
-# the sky world (chapter 19): the first and last row of the air a wizard flies in, or zero where the
-# world has ground
+# the sky world: the first and last row of the air a wizard flies in, or zero where the world has
+# ground
 var air_rows := Vector2i.ZERO
 # a world's biomes, left to right: {"a", "b": first and last column, "tiles": the tile set of its
 # ground}
@@ -104,22 +94,6 @@ func build(rng: RandomNumberGenerator, heights := PackedFloat32Array()) -> Dicti
 	for c in range(FIRST_COL, right_wall):
 		var top := _top_of(c)
 		_fill(cells, c, top, c, GROUND_ROW + DEPTH, GROUND)
-	for i in chunk_count:
-		var chunk: Array = (CHUNKS[0] if i == 0 or i == chunk_count - 1
-			else CHUNKS[rng.randi() % CHUNKS.size()])
-		var mirror := rng.randf() < 0.5
-		var x0 := FIRST_COL + i * CHUNK_WIDTH
-		for row in chunk.size():
-			var line: String = chunk[row]
-			if mirror:
-				line = line.reverse()
-			for col in CHUNK_WIDTH:
-				var material := _material_for(line[col])
-				if material >= 0:
-					var c := x0 + col
-					# Each cell sits on the ground of its own column: row chunk.size() - 1 is the cell just above
-					# it.
-					cells[Vector2i(c, _top_of(c) - 1 - (chunk.size() - 1 - row))] = material
 	return cells
 
 
@@ -179,13 +153,6 @@ func right_edge() -> float:
 	if world_size.x > 0:
 		return (world_size.x - 2) * TILE
 	return right_wall * TILE
-
-
-static func _material_for(ch: String) -> int:
-	match ch:
-		"S":
-			return STONE
-	return -1
 
 
 static func _fill(cells: Dictionary, c0: int, r0: int, c1: int, r1: int, material: int) -> void:

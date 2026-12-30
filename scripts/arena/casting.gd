@@ -227,8 +227,8 @@ func copy(shade: ShadowSelf, spell: String, targeting: String, origin: Vector2, 
 
 
 ## Why this cast does not go off, as {text, color, sound}: the place forbids it (no ground to work
-## on in the sky, no fire under the sea), or it finds no one to
-## aim at. Nothing is paid then. An empty dictionary means nothing is wrong.
+## on in the sky), or it finds no one to aim at. Nothing is paid then. An empty dictionary means
+## nothing is wrong.
 func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	wizard: Wizard) -> Dictionary:
 	var data: Spell = SpellData.spells.get(spell)
@@ -331,16 +331,6 @@ func casts_to_persons(spell: String, targeting: String, origin: Vector2, aim: fl
 ## believed.
 static func may_cast_for(wizard: Wizard, sender: int) -> bool:
 	return wizard.get_multiplayer_authority() == sender
-
-
-## Another machine's cast arrives: only the machine that drives a wizard casts for it.
-func seen(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
-	wizard_name: String, luck: int) -> void:
-	var wizard := arena.get_node_or_null(NodePath(wizard_name)) as Wizard
-	if wizard == null or not may_cast_for(wizard, arena.multiplayer.get_remote_sender_id()):
-		return
-	arena.state.dice.cast(luck)
-	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
 
 
 ## The person drew a stroke that means nothing.

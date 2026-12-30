@@ -66,11 +66,6 @@ static func seed_from_args() -> int:
 	return -1
 
 
-## True when a spawned loopback server process is still alive.
-func is_running() -> bool:
-	return pid > 0 and OS.is_process_running(pid)
-
-
 ## Starts a loopback `--netserver` child process on an ephemeral port. Returns OK on success.
 func start() -> Error:
 	stop()

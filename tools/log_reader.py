@@ -23,7 +23,7 @@ PACKED = ".jsonl.zst"
 GAMES = ("match_*", "net_*")
 
 # The fields the game always writes in the records the tools take fields from, one set for each writer (see the top of match_recorder.gd and of
-# duel_log.gd; the play logs are those of a recorder since removed: convert_old_logs.py). A record holding none of its type's sets was spliced: two lines
+# duel_log.gd). A record holding none of its type's sets was spliced: two lines
 # written into one another can still be JSON.
 _FIELDS = {
     "wizard": (frozenset("id name kind level x y vx vy facing floor stamina max_stamina flags anim goal target cooldown".split()),

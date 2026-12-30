@@ -68,26 +68,25 @@ const STEP_EVERY := 0.32      # seconds between footstep sounds while running
 const ANIMATIONS := {
 	"idle": {"fps": 8.0}, "run": {"fps": 12.0}, "jump": {"fps": 10.0, "loop": false},
 		"fall": {"fps": 8.0},
-	"cast": {"fps": 8.0},                      # the hand held up while a stroke is drawn
-	"release": {"fps": 16.0, "loop": false},  # thrust forward as the spell goes off
+	"cast": {"fps": 8.0},
+	"release": {"fps": 16.0, "loop": false},  # claw swipe
 	"hit": {"fps": 12.0, "loop": false}, "death": {"fps": 9.0, "loop": false},
 }
 const SPAWN_TIME := 0.7       # a wizard summoned into the world arrives out of a circle this long
 # a wizard below this has fallen off the map (in a world, the bottom of it)
 const FALL_LIMIT := 800.0
 
-# Swimming (the ocean, chapter 20): out of its depth in a sea a wizard sinks slowly, each tap of
-# jump is a stroke that lifts it, and S dives.
+# Swimming (the ocean, `13_special_worlds.md`): out of its depth in a sea a wizard sinks slowly,
+# each tap of jump is a stroke that lifts it, and S dives.
 const SWIM_STROKE := 300.0   # the speed a stroke lifts the wizard at, in pixels a second
 const SWIM_GRAVITY := 450.0  # how quickly it slows from that, and sinks again
 const SINK_SPEED := 170.0    # the fastest it sinks by itself
 const DIVE_SPEED := 300.0    # and the fastest it dives
 const FALL_SHAKE_REACH := 500.0  # a wizard falling this near shakes a screen a little
-# seconds between a brain's strokes: a person taps the key, they do not hold it (see
-# WizardBrain._swim)
+# seconds between a brain's strokes: a person taps the key, they do not hold it (see BrainTravel)
 const STROKE_EVERY := 0.28
-# Flying (the sky, chapter 19): no ground and no jump. A, D, W and S steer, and with no key down the
-# wizard drifts slowly down.
+# Flying (the sky, `13_special_worlds.md`): no ground and no jump. A, D, W and S steer, and with
+# no key down the wizard drifts slowly down.
 const FLY_SPEED := 300.0     # sideways and up and down
 const FLY_DRIFT := 30.0      # how fast the wizard drifts down when nothing is pressed
 const FLY_ACCEL := 900.0     # how quickly the up and down speed follows the keys
@@ -392,7 +391,6 @@ var shrinking := ""       # the form whose body is still to be taken back (FormB
 var firm := Vector2.INF   # where it last stood firmly
 var firm_for := 0.0
 var art := ""  # the folder of frames it wears now, if it is a bear or a golem
-var ride_height := 0.0
 # a wizard made of parts has its gem, its glow and its spell effects on a layer of their own, in the
 # color of the spell (see magic_ramp.gdshader)
 var magic: MagicLayer
@@ -782,6 +780,8 @@ func _process(delta: float) -> void:
 	if not is_likeness():
 		if Net.online():
 			WizardNet.tell_others(self)
+		elif brain != null:
+			shown_stroke = pen.so_far()
 	elif (marks & STUCK != 0) != sunk:
 		WizardSunk.sink(self, not sunk)  # as on the machine that drives it
 	WizardShow.animate(self, delta)

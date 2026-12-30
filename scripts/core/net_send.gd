@@ -93,8 +93,3 @@ static func flush_pending(arena: Arena, here: Array) -> void:
 		if missing:
 			keep.append(item)
 	arena.net_pending = keep
-
-
-## Kept for callers clearing network session state; per-arena queues free with their arena.
-static func clear() -> void:
-	pass

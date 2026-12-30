@@ -14,7 +14,6 @@ func before_each() -> void:
 func after_each() -> void:
 	Net.scene = ""
 	Net._scenes = {}
-	Net._later = {}
 	TestStage.close(_lab)
 
 

@@ -172,7 +172,7 @@ def run(rung, change, max_pairs, first_seed, delta, need, logs):
                         causes[death["cause"]] = causes.get(death["cause"], 0) + 1
         if count:
             print("  %s: damage taken %.0f per wizard per game; how they fell: %s" % (label, taken / count, ", ".join("%s %d" % kv for kv in sorted(causes.items(), key=lambda kv: -kv[1])) or "none"))
-    # (c) copies and levels (docs/handoff/32b_levels_build.md step 10): per group, the copies it picked up and its
+    # (c) copies and levels: per group, the copies it picked up and its
     # mean total of spell levels; and, once for all games, how often the wizard with the most levels finished first
     for label, side in (("WITH the change", 0), ("WITHOUT it", 1)):
         copies, levels, seats_n = 0, 0, 0

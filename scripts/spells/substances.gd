@@ -2,11 +2,10 @@ class_name Substances
 extends RefCounted
 
 ## What clings to a body, and the laws about it, for EVERY body: a wizard's and a creature's alike.
-## A body keeps three timed conditions, `wet_time`, `burning_time`
-## and `oiled_time` (and `is_wet()`, `is_burning()`, `is_oiled()`), and says how it is bitten by a
-## burn (`burn_bite(body, damage)`). Everything below works on those
-## and nothing else, so it does not matter who or what the body is, or which spell put the water,
-## the flame or the oil there:
+## A body keeps three timed conditions, `wet_time`, `burning_time` and `oiled_time` (and `is_wet()`,
+## `is_burning()`, `is_oiled()`); `Substances.burn_bite(body, damage)` deals each burn tick.
+## Everything below works on those and nothing else, so it does not matter who or what the body is,
+## or which spell put the water, the flame or the oil there:
 ## water puts a flame on the body out; a wet body cannot be set alight and takes lightning harder;
 ## ice holds it longer
 ##   a flame sets it alight (twice as long when it is oiled, and the oil burns away)
@@ -72,7 +71,7 @@ static func ignite(body: Node, seconds := BURN_SECONDS, by: Node = null) -> void
 		body.oiled_time = 0.0
 	if body.burning_time <= 0.0:
 		Sfx.cue("coating", "fire", body.center(), -6.0)
-	body.burning_time = maxf(body.burning_time, seconds)
+	body.burning_time += seconds
 	# (whose fire it is, worked out now: the spell that lit it may be gone at the first bite)
 	body.set_meta("burnt_by", MatchStats.owner_of(by))
 
@@ -122,7 +121,7 @@ static func wash(body: Node) -> void:
 
 ## What a deep rest or a second chance takes off a body: every ill on it but the two that follow it
 ## anywhere, a curse (a Hex) and a snail on its heels. A flame, oil,
-## ice, a chill, a tangle, a daze, a held tongue, a fright, a wound and the breath all go. (A Hex
+## ice, a chill, a tangle, a daze, a root, mire, a fright, a wound and the breath all go. (A Hex
 ## and a snail are left to run their course, owner 2026-11-22.)
 static func relieve(body: Node) -> void:
 	if not alive(body):

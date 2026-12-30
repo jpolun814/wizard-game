@@ -233,7 +233,7 @@ func draw(pickup: PagePickup, ledger: Ledger) -> Array[String]:
 			for kind in start_bags.size():
 				starters.append(_take_from(start_bags[kind], school, dice, "starter bag %d" % kind))
 			out.append_array(starters)
-			# a dark first world's pile needs a light, but only when none of its starters is one (33: "if
+			# a dark first world's pile needs a light, but only when none of its starters is one ("if
 			# none of the four is in LIGHT_MAKERS")
 			var has_light := starters.any(func(page: String) -> bool: return Pages.LIGHT_MAKERS.has(page))
 			if Pages.DARK_START.has(_biome()) and not has_light:
@@ -256,8 +256,7 @@ func _spell_for_copy(school: String, dice: RandomNumberGenerator) -> String:
 	return choose(usable, school, dice.randf(), dice.randf())
 
 
-## The biome this world is running. `plan()` is the one that honors a forced first biome (an AI
-## tool's); `current_biome()` reads the seed alone.
+## The biome this world is running.
 func _biome() -> String:
 	return world.state.plan()["biome"]
 
@@ -349,8 +348,8 @@ func _cluster_spots(origin: Vector2, count: int, apart := CLUSTER_GAP - 1,
 		var gap_ok := true
 		for other in out:
 			gap_ok = gap_ok and absf(other.x - spot.x) >= CLUSTER_GAP * World.TILE - 1.0
-		# a familiar's bell lies away from every page too (33_familiars.md), not only from its book; a
-		# pickup of a seat does not (its spot is unchanged)
+		# a familiar's bell lies away from every page too, not only from its book; a pickup of a seat
+		# does not (its spot is unchanged)
 		if gap_ok and absf(spot.x - origin.x) >= apart * World.TILE \
 				and (not clear_of_pages or _clear_of_pages(spot)) \
 				and (not clear_of_bells or _clear_of_bells(spot)):
@@ -421,7 +420,6 @@ func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 		lay_spoils(name, held, spot)
 		NetSend.persistent(world, world, &"_lay_spoils", spot, [name, held, spot])
 	# the familiar's bell lies apart from the book, so a player can take it or leave it
-	# (33_familiars.md)
 	var school: String = ledger.familiar
 	if school == "":
 		return spot

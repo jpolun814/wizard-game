@@ -5,8 +5,8 @@ extends AnimatableBody2D
 ## landing beside a stairwell, whose free end swings
 ## among landings on other floors. It stays at one for a while, swings to another, and stays there.
 ## Whoever stands on it is carried as it turns,
-## and may be thrown off. It is a one-way platform, as the other stairs are: it can be walked up
-## onto, and S drops through it.
+## and may be thrown off. It is a one-way platform: it can be walked up onto, and S drops through
+## it.
 ## Where it is at any time follows the world's seed and how long the world has lasted alone, so
 ## every machine of a match sees it in the same place.
 

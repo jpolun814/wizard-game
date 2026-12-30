@@ -11,7 +11,8 @@ The world's dangers are mostly the other wizards. The creatures are few, and eac
 | `giant` (`effect` "smash") | the ground floors of the first two worlds' castles (as built, a third world's castles have none: they hold no ground floor from which a giant or a knight would not notice someone where they start), the tutorial | draws its leg back for 0.9 s, then stomps the ground in front of it: the first stomp that catches a wizard sticks them in the ground for 3 s, a second throws them; it breaks stone walls and boulders anywhere within its reach, hurts a Decoy there, and jumps a ledge that holds it up while it chases someone |
 | `dummy`, `turret` (`effect` "dummy") | the waiting room, the tutorial | a practice target that heals when left alone; the turret charges a glowing orb for 0.45 s, then shoots |
 | `earth_melee`, `runner` (`effect` "knockback") | the tutorial | skeletons whose blow knocks a wizard back; the runners are fast |
-| the wizard looks (`dark_wizard`, `pyre_wizard` and the rest, role `wizard`) | every match | not creatures: these files give each wizard figure its Insight name and line |
+| `eagle`, `hound` | summoned by spells (Eagle, Bloodhound) | flying bird / tracking beast |
+| `dark_wizard` (role `wizard`) | every match | not a creature: gives wizard figures their Insight name and line |
 
 The sentinel (`Sentinel`, an eye that shoots a laser) is not a `Mob` (the tutorial has one). Piranhas (`Piranhas`) are a shoal in a pond.
 
@@ -24,33 +25,19 @@ The sentinel (`Sentinel`, an eye that shoots a laser) is not a `Mob` (the tutori
 
 ## The AI wizards (`WizardBrain`, `SkyBrain` in the sky)
 
-The owner wants them indistinguishable from people (the section on playing like a person, below, says how that is judged). They have a person's body, view and limits:
+The owner wants them indistinguishable from people, playing under a person's body, view and limits (`18_human_limits.md`). For the full decision architecture, read `25_ai_decisions.md`.
 
-- **Casting** goes through the real recognizer: `BrainHand.begin_cast(spell, stroke, draw_time)` draws the stroke in front of it over `draw_time`, then
-  `caster.cast_stroke`. A blow of 6 or more while it draws interrupts the spell. Strokes come from `GestureTemplates.preview_points`, with a hand's wobble
-  (`BrainHand.handed`, measured in `data/ai/stroke_drift.json`) and a shaky hand while its own screen shakes (`BrainHand.shaken`).
+- **Casting** goes through the real recognizer: `BrainHand.begin_cast(spell, stroke, draw_time)` draws the stroke in front of it over `draw_time`, then `caster.cast_stroke`. A blow of 6 or more while it draws interrupts the spell. Strokes come from `GestureTemplates.preview_points` (and `BrainShapes.drawn`), with a hand's wobble (`BrainHand.handed`, measured in `data/ai/stroke_drift.json` and `data/ai/stroke_read.json`) and a shaky hand while its own screen shakes (`BrainHand.shaken`).
 - **Sight** is a screen of its own (`Eyes`: the person's window size and camera rest, smoothed like the camera), so it sees only what a person in its place would.
-- **Reactions:** it watches shots and, after a reaction time set by `skill`, jumps, turns the shot with a Gust, raises a Barrier or steps aside. Too close,
-  it pushes, steps away or breathes fire. It steps out of danger with every spell's `danger_at`.
-- **Footwork:** it keeps a duelling range, strafes in slow turns, hops rarely, and faces the way it moves.
-- **Attacks:** each is valued by what it does against this rival just now (`AttackValue`, chapter 23 section 17); it leads moving targets (`_predict`).
-- **Skill** is 0 to 1 (`skill`, from the Rival skill setting): it sets reaction time and aim.
-- **How it decides** (rewritten 2026-11-30): read `25_ai_decisions.md`. Every spell, chant, place and errand is scored in one currency from what spells say about
-  themselves (`Spell.strikes`, `Spell.helps`, `heal`, `covers`) and from what the wizard sees and believes. There are no per-spell rules, reactions or styles.
-  `tests/checks/brain_spells_check.tscn` (removed 2026-12-18) gives each spell to a brain and sees whether it casts it.
-
-**When you add a spell,** say in its data what it does (`strikes` or `helps`); the brain needs nothing else. It must never cast one that can't work (`AttackModel.possible`).
+- **How it decides:** every spell, chant, place and errand is scored in one currency from what spells say about themselves (`Spell.strikes`, `Spell.helps`, `heal`, `covers`) and from what the wizard sees and believes (`BrainPicture`, `BrainBelief`, `AttackModel`, `ThreatModel`, `SelfModel`, `StaminaValue`, `HandOptions`, `BrainPlaces`, `BrainGoals`). There are no per-spell rules, reactions, or arbitrary fighting styles.
+- **Difficulty (`BrainLevel`):** levels 1–9 only adjust human limits (reaction, aim/wander, typing speed, memory), never the decision rules.
+- **When you add a spell,** describe what it does in its `.tres` (`strikes`, `helps`, `parts`, `drawn`, `leaves`); the brain reads the data directly (`AttackModel.possible`). Measure AI changes with `python tools/ai_trial.py` (read its header).
 
 ## How the AI gets about a world
 
-- **The map of the ways.** `Walkways` (`scripts/world/walkways.gd`) is the one set of rules for where a wizard can stand and the moves between (walk, step, fall,
-  jump), shared by the generator's reachability test and the wizards. `WorldNav` finds paths over it, kept to tiles that can be left as well as come to.
-  `WizardRoute` follows a path: when to jump, how fast, when it is stuck. In the ocean a wizard out of its depth swims straight for its goal instead (`BrainTravel.swim`).
-- **Exploring:** in a match it knows only the pages it has seen (`BrainExplore.note_sights`) and walks to unexplored squares (`BrainExplore.choose_explore`), and it plans only through ground it
-  has seen (`BrainExplore.toward_known`).
-- **Gates and crossings:** the AI has no code for them (removed 2026-12-23, #94): worlds have no gates, and the rooms with an AI in them (sparring, duel) are flat.
-  Each makes its map from the ground alone (`Lab.map_room`).
-- Tests: `tests/checks/test_nav.gd` (removed 2026-12-18), `tests/checks/route_check.tscn` (removed 2026-12-18), `tests/checks/cross_check.tscn` (removed 2026-12-18), `tests/checks/gate_check.tscn` (removed 2026-12-18), `tests/checks/sentinel_check.tscn` (removed 2026-12-18), `tests/tools/arena_sim.tscn` (removed 2026-12-18) (AI-only matches).
+- **The map of the ways.** `Walkways` (`scripts/world/walkways.gd`) is the one set of rules for where a wizard can stand and the moves between (walk, step, fall, jump), shared by the generator's reachability test and the wizards. `WorldNav` finds paths over it, kept to tiles that can be left as well as come to. `WizardRoute` follows a path: when to jump, how fast, when it is stuck. In the ocean a wizard out of its depth swims straight for its goal instead (`BrainTravel.swim`).
+- **Exploring:** in a match it knows only the pages it has seen (`BrainExplore.note_sights`) and walks to unexplored squares (`BrainExplore.choose_explore`), and it plans only through ground it has seen (`BrainExplore.toward_known`).
+- **Gates and crossings:** the AI has no code for them (removed 2026-12-23, #94): worlds have no gates, and the rooms with an AI in them (sparring, duel) are flat. Each makes its map from the ground alone (`Lab.map_room`).
 
 ## Raised skeletons
 
@@ -58,33 +45,11 @@ A skeleton raised by Raise Dead is a `basic` `Mob` with `master` set. `MobPrey.p
 `MobPrey.target` prefers that one; with no one to fight it keeps near its master (`_follow_master`); it falls when its master falls. In a network match the machine that drives
 the master drives the skeleton, named `Raised_<master>_<cast count>` on every machine; the others show a puppet.
 
-## How the AI is made to play like a person
+## Match logs (`MatchRecorder`)
 
-**The AI wizards are the scripted brain (`WizardBrain`, `SkyBrain` in the sky).** A learned AI was tried from 2026-11-08 to 11-12: networks that
-played through a person's controls, trained by self-play in a curriculum (Fireball duels, then four spells), and trained footwork for the rivals'
-legs. It learned the duels, but the owner called it off on 2026-11-12: whole matches were far off, and a trained player wins in ways that do not
-look human. All of it (the hand, the senses, the trainers, the arenas, the checks, and chapters 17 and 18) was removed; it is all in commit
-`8b82bc3` ("Learned AI through a person's controls..."), and `git checkout 8b82bc3 -- training scripts/senses.gd ...` brings it back. What it left
-that the scripted brain uses: a wizard faces the way it moves (no moonwalking), a brain's misfire costs stamina as a person's does, and the
-people's limits measured from recordings (`data/ai/human_limits.json` from `tools/measure_human.py`, `data/ai/stroke_drift.json` from `ai_tools/measure_drift.gd`). How often a level's hand draws each spell so that it is read is `data/ai/stroke_read.json` (`tools/measure_read.gd`, `BrainReads`).
+Every match someone plays is written by `MatchRecorder` (`scripts/ui/match_recorder.gd`) to `user://match_logs/match_<time>_w<world>.jsonl.zst`, one file per world, keeping the folder under 400 MB (oldest go first; controlled by `GameSettings` `"record_logs"`).
 
-The owner wants the AI wizards to be indistinguishable from people, judged by what a human would find odd, not by what the code says. The method: run
-`tests/tools/arena_sim.tscn -- seed=N seconds=360 log=FILE` (removed 2026-12-18) headless on many seeds (`log=` writes a line four times a second for each wizard: position, velocity,
-stamina, foe, flags, goal, plus `C` cast and `D` damage lines; `probe=N,SEC` prints a brain's variables, `kill=SEC`, `sketch=X,Y` prints the nav map, `shot=FILE shotat=SEC follow=N` takes a picture, `fightshots=DIR`),
-read the logs for stalls, jitter, pointless deaths and idling, and fix what a person would not do. Worlds are not deterministic run to run, even with one seed.
-What the brain does now that it did not:
-- **Sight and exploring** (matches only, `BrainExplore.sight_is_limited()`): it knows only the pages it has seen (`BrainExplore.note_sights`), and otherwise walks to unexplored squares (`BrainExplore.choose_explore`). When a way is shut by danger or by a stair that will not come, it marks that side explored and goes the other way.
-- **Fire, lava, volcanoes, piranhas:** it will not wade piranha water (`_in_shoal`, `_bitten`), keeps off an awake volcano and flees it downhill (`_safe_side`), never stands chanting in fire (an escape cancels `_settle`, `_typing`, `_camped`), and does not turn back and forth while fleeing (hysteresis in `_safe_side`).
-- **Creatures that attack** (`_assailed`): it strikes one down with a spell that kills, or runs.
-- **Footwork:** it walks, hops rarely (jumping is a last resort), strafes in a fight in slow turns, draws attack strokes with a hand's wobble (`_handed`), and takes a person's time to type a chant.
-- **Watchdog:** `BrainTravel.watch_progress` gives up a goal after 20 s with no progress; `WizardRoute.wait()` marks a wait as not being stuck.
-- **Floors:** exploring weighs nearby unexplored squares on other floors as well as along the way (`BrainExplore.choose_explore`, `EXPLORE_FLOOR`), so the castle's upper and lower halls get visited; a stair that does not come in `STAIR_PATIENCE` seconds, or a ride that never began (`WizardRoute.RIDE_GIVE_UP`), is given up. `tests/tools/arena_sim.tscn` (removed 2026-12-18) prints the pages still lying at the end and whether anyone could walk to them.
-- **Thorns:** with no fire to burn them, it does not walk into world thorns (`BrainDanger.lethal_at`); it stops camping or chanting when a creature, fire or fish is on it.
-Seen and left alone: long waits for swinging castle stairs (legitimate, up to about 78 s), the rift, boundless and dowsing chants are unused, foe hunting still knows where rivals are.
-The quick check set is the safety net; run the test suite (removed 2026-12-18) after touching the brain.
-
-- **The match log (owner, 2026-11-23: one logger, as detailed as can be):** every match someone plays is written by `MatchRecorder` (`scripts/ui/match_recorder.gd`, `tests/checks/recorder_check.tscn` (removed 2026-12-18)) to `user://match_logs/match_<time>_w<world>.jsonl.zst`, one file a world, the folder kept under 400 MB (oldest go first). **The format (owner, 2026-11-29: standard and small):** JSON Lines (jsonlines.org), one object a record with `t`, `type` and named fields (listed at the top of `match_recorder.gd`), written plain (`.jsonl`) and packed with Zstandard on a worker thread once closed (`scripts/core/json_log.gd`; level 19, the project setting `compression/formats/zstd/compression_level`, which Godot does not let a running game change). A long match takes some seconds to pack, and a game that is quitting waits for it. Python tools read both through `tools/log_reader.py` (needs the `zstandard` package). Duels (`duel_log.gd`) and the simulated games' `log=` files are the same format. Logs from before were converted by `tools/convert_old_logs.py`; the old `.log` files are left beside them and are not counted in the 400 MB. It holds every wizard wherever it is twice a second (place, speed, stamina, states, goal, target, cast cooldown), every cast, every blow with who struck and with what, every choice the AI made with the score of each spell, pages read, falls, every shot (ten times a second) and everything else in the world, and the person's own keys, mouse and typed chants. Read it with `python -I tools/read_match.py [folder]`. A benchmark game writes one with `matchlog=DIR` (`tests/tools/ai_arena.gd` (removed 2026-12-18)). It replaced the old `PlayRecorder` (F9); `tools/measure_human.py` (which writes `data/ai/human_limits.json` from a person's strokes) reads this format; the old `mine_play.py` and `mine_pressure.py` were deleted, `read_match.py` replaces them. Not yet logged: changes to the terrain itself (digging, walls, ice), liquids, and the AI's memory of rivals.
-- **Play logs from network matches:** with the setting `share_logs` on (the default; Settings, "Share play logs"), a person in a network match is recorded from the start of each world (`net_*` in `user://match_logs`). When the world is over for them the log is packed and `Net.send_play_log` sends it to the machine that keeps the game, which stores it in `user://received_logs/peer<id>_<name>` (a different folder from the person's own, so a machine that hosts and plays never deletes what it keeps) and says so; the sender then deletes its file. A log that was not sent (the game was left first), or that the host could not write, stays on the sender's machine. Under the dedicated server a joiner's log has the blows their wizard took and struck, as the server tells them (`BlowNews`); blows between others are in no log, as that server writes none. Test: `tests/checks/log_upload_check.tscn` (removed 2026-12-18). The wording of the setting is a draft.
-
-
-(Notes above that name `BrainCombat`, `BrainMend` or `BrainProfile` describe the brain before 2026-11-30.)
+- **Format:** JSON Lines (`.jsonl`) packed with Zstandard on a worker thread once closed (`scripts/core/json_log.gd`; `compression/formats/zstd/compression_level=4` in `project.godot`). Quitting waits for packing (`JsonLog.wait()`).
+- **Contents:** every wizard's state ten times a second, every cast, blow, AI choice, page read, cauldron event, fall, shot, and the player's own inputs. Listed at the top of `scripts/ui/match_recorder.gd`.
+- **Reading & calibrating:** Python tools read `.jsonl` and `.jsonl.zst` through `tools/log_reader.py` (`zstandard` package). Read logs with `python -I tools/read_match.py [folder]`; `tools/measure_human.py` writes `data/ai/human_limits.json` from recorded player strokes; `tools/estimate_priors.py` writes `data/ai/priors.json`.
+- **Human-limit tables:** `data/ai/human_limits.json` (`tools/measure_human.py`), `data/ai/stroke_drift.json` (`ai_tools/measure_drift.gd`), and `data/ai/stroke_read.json` (`tools/measure_read.gd`, `BrainReads`).

@@ -206,7 +206,7 @@ func feel_the_shaking() -> void:
 
 ## How long a shaking world has left to it as far as it knows: how long a warning lasts it has
 ## learned in an earlier world, and it counts from the moment it felt this one begin to shake (never
-## the world's own clock: a person has no such clock, docs/handoff/23_movement_planning.md 27a).
+## the world's own clock: a person has no such clock).
 func shaking_left() -> float:
 	feel_the_shaking()
 	return maxf(MatchState.WARNING - (brain.clock - _shaking_at), 0.0)

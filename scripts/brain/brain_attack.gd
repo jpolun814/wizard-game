@@ -362,7 +362,6 @@ func still_there(spell: Spell, foe: Dictionary) -> bool:
 
 ## What one cast of this at this rival is worth, in the wizard's own points: {"value", "chance",
 ## "harm"}. `draw` is how long its stroke takes.
-## `threats` gives the rates both ways.
 func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Dictionary:
 	var none := {"value": 0.0, "chance": 0.0, "harm": 0.0}
 	var spell: Spell = SpellData.spells[spell_name]

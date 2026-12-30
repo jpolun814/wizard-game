@@ -3,8 +3,7 @@ extends RefCounted
 
 ## How a wizard moves its body: walking, jumping, falling, swimming, flying, and what pushes it
 ## about (a wave, ice, fear, a shove, the wind). Each function takes the wizard it is about (`w`)
-## first. These were Wizard's own methods and private helpers; the step itself runs in Wizard's
-## physics tick, in the same order as before.
+## first. The step itself runs in `WizardStep.tick`.
 
 # the states that change the walk and run by a clock of the wizard's, and the field counting each
 const TIMED := {"slowed": "slow_time", "mired": "sink_time", "tangled": "tangle_time",
@@ -99,7 +98,6 @@ static func unstick(w: Wizard) -> void:
 ## The body is drawn this far above where it stands: a wizard riding a wave stands on top of the
 ## water (Tide Surf). Only how they look moves, not where they are.
 static func ride_lift(w: Wizard, height: float) -> void:
-	w.ride_height = height
 	w.sprite.position.y = -height if w.stuck_time <= 0.0 else WizardSunk.depth(w)
 	if w.magic != null:
 		w.magic.position.y = -height

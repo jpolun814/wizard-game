@@ -46,16 +46,16 @@
 - **"Cannot infer type".** `var x := some_dict["key"]` and `var x := array_of_variants[i]` fail to parse. Write
   `var x: float = ...`.
 - **Autoloads and `-s`.** Scripts run with `-s` (extending SceneTree) can't see autoloads like `Sfx`. Make a
-  scene instead (the showcase does).
+  scene instead.
 - **Test timing.** In a SceneTree test, nodes' `_ready` hasn't run during `_initialize`. Do checks in `_process`.
 - **Private fields.** Don't read another script's `_underscore` variables, even though `node.get("_x")` works:
-  give the script a public property or method instead (see section 9 of `AGENTS.md`).
+  give the script a public property or method instead (see "Code style and structure" in `AGENTS.md`).
 - **New `class_name`.** A new global class isn't known until `godot --headless --path . --import` has run; until
   then other scripts fail to parse with "Identifier not declared".
 - **What `-s` scripts can load.** A `-s` test that preloads a script which mentions an autoload (even indirectly,
   through a class it uses) fails to compile. Keep the gesture code free of spell and autoload references.
 - **Lambda captures.** Lambdas capture variables by value at creation. Use arrays or dictionaries as mutable
-  boxes (see `showcase.gd`).
+  boxes.
 - **Freeing during iteration.** A body can leave the `mobs` group mid-loop when your damage kills it. Read
   `is_in_group` **before** calling `hurt` (see the old Fire Nova).
 - **Deferred changes.** Changing collision state inside physics callbacks needs `set_deferred`.

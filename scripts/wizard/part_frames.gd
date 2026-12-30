@@ -175,7 +175,7 @@ static func clock() -> SpriteFrames:
 
 ## The ramp of four colors that turns the magic layer's key grays into a color: nearly white at the
 ## heart of a glow, down to a deep shade at its edge.
-## (The one formula the art was made with: see docs/handoff/19_character_creator.md.)
+## (The formula the art was made with: see `20_making_wizard_parts.md`.)
 static func ramp(color: Color) -> Array[Color]:
 	return [color.lerp(Color.WHITE, 0.75), color.lerp(Color.WHITE, 0.35), color,
 		Color(color.r * 0.5, color.g * 0.5, color.b * 0.5)]

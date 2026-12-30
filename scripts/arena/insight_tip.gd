@@ -33,16 +33,12 @@ func build(hud: Node) -> void:
 	hud.add_child(_tip)
 
 
-## Whether the tooltip is showing, and what it says.
+## Whether the tooltip is showing.
 func shown() -> bool:
 	return _tip.visible
 
 
-func says() -> String:
-	return _text.text
-
-
-## What the server said of a rival (see Arena.ask_insight).
+## What the server said of a rival (see RevealNet.ask_insight).
 func learned(wizard_name: String, stamina: float, max_stamina: float, spells: Array) -> void:
 	_facts[wizard_name] = {"stamina": stamina, "max": max_stamina, "spells": spells}
 

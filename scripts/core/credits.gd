@@ -44,14 +44,11 @@ const PAGES := [
 	],
 ]
 const Q_NOTICE := "res://data/q_license.txt"
-const FONT_LICENSES: Array[String] = []
 
 
 ## The license pages that follow the names, each long enough to be scrolled: [heading, text].
 static func notices() -> Array:
 	var ours := FileAccess.get_file_as_string(Q_NOTICE).strip_edges()
-	for file: String in FONT_LICENSES:
-		ours += "\n\n" + FileAccess.get_file_as_string(file).strip_edges()
 	var engine := "Godot Engine\n\n" + Engine.get_license_text()
 	# The libraries built into the engine: whose they are, then the text of each license they are
 	# under.

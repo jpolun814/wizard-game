@@ -37,8 +37,7 @@ rectangle both follow the grid.
 ## What follows the liquid
 
 - `Piranhas` (a jungle pond's shoal has `pond` set) swim in the unbroken stretch of water that is deep enough, work it out again every 0.4 s, are
-  bitten-range wherever `Pond.wet_at` says, and are stranded (the shoal is freed) after `STRANDED` seconds with no deep water. Shoals of the
-  spell gates have no `pond` and keep their rectangle.
+  bitten-range wherever `Pond.wet_at` says, and are stranded (the shoal is freed) after `STRANDED` seconds with no deep water.
 - Ice (`Pond.freeze_span`) lies on the surface as it is now (`slab["y"]`), as far as the surface stays level.
 - Frost Bridge asks `Pond.surface_at` for how high to look, and Lily Pads settle on the water below or near the line (`Pond.surface_near`).
 - The wizards' map of the ways (`World._on_ground_dug`, `_build_nav`): a pit takes the tiles it has emptied out of the map (`_dug_tiles`), and the
@@ -55,7 +54,7 @@ Water from a spell is real liquid, and is not made from nothing more than once:
   `SPRING` from below, once; after that it only moves that water about.
 - Tide Surf takes up the water at the caster's feet (up to `WATER`, made up from below) and spills it where the ride ends. The ride is `SECONDS` (2.5). The wave is painted as a pond is (the same pre-veil colors, `pixel_liquid.gdshader` dither and tint multiply) with white foam on its own layer, and it lies on the ground along its whole length (a point every `GROUND_STEP` from tail to front). Over a pond the rider is carried across the top of the water on a thin floor laid at the surface; a climb drains the wave and a cliff breaks it at once and throws the rider back. A wall or a sheer face higher than a step (`OpenGround.wall_ahead`) breaks it too, when the front of the wave meets it and the rider is on the ground, so a rider may still jump it. The ground under the wave is read only 60 px up or down (`MOST_RISE`), which is why a wall is looked for by itself.
 
-Water puts fire out by three separate rules, not one law: a pond ends any fire shot that falls into it (`Pond._douse_shots`) and any other fire whose foot is under the water, a Firewall or a bonfire (`Pond._douse_standing_fires`, added 2026-11-20; before it a Firewall drawn into a pond burned on), and each water spell calls `SpellTargets.douse` at the fire it meets (Water Jet, Geyser, Frostbolt, Blizzard). Flaming Sphere checks `_in_water` itself, and a wet wizard cannot be lit (`Coating.ignite`).
+Water puts fire out through one world law (`Elements`): ponds join the `"waters"` group, water spells and ponds douse fires and wet bodies (`Coating.ignite` refuses to light a wet wizard).
 
 ## What is not done
 
@@ -64,15 +63,9 @@ Water puts fire out by three separate rules, not one law: a pond ends any fire s
 - Water the spells make is simulated on each machine on its own; a network game sends liquid only to one who comes in late (`PondTelling`: the pools that have been drawn from or poured into, and the puddles), so two machines can differ in small ways. Lava poured by an eruption is not sent.
 - Only the spells that use water do anything with it (Geyser, Tide Surf, Frost Bridge, Lily Pads). The owner said Blizzard and the ice spells are not water spells in this sense.
 
-## Tests
-
-The liquid check commands went with the test suite on 2026-12-18.
-
 ## Steps on another core (`LiquidGrid.step_later`)
 
-A pool no longer steps its liquid on the main thread. `Pond._flow` calls `grid.step_later(n)`, which hands the work to a `WorkerThreadPool` task; the task reads `mass` and `solid` and writes only to arrays of its own (`_pass`). Nothing changes until `settle()` takes the answer, which `Pond._flow` does at the next physics frame, so the liquid is one frame behind and whatever reads it in the meantime sees a whole, steady picture. **Every method that changes the grid (`setup`, `grow`, `read_ground`, `read_rows`, `fill`, `add`, `take`, `wake`, `step`) settles first**; code that writes `grid.mass` or `grid.solid` directly (some checks do) must call `grid.settle()` first. A pond settles in `_exit_tree`, so a core is never left working on a grid that is going. `step()` is still there and is done at once (the liquid test uses it).
-
-What was measured (`tests/tools/eruption_perf.tscn -- seed=5` (removed 2026-12-18), which now also prints the engine's process and physics time each second): the liquid's steps were the largest part of the ponds' cost (about 25-55 ms of each second), but the brains' thinking is under 1 ms a frame and path-finding is almost nothing, so neither is worth moving to a thread. Physics ticks still spike to 30-45 ms now and then for a reason not yet found (not the liquid steps, brains or paths).
+A pool no longer steps its liquid on the main thread. `Pond._flow` calls `grid.step_later(n)`, which hands the work to a `WorkerThreadPool` task; the task reads `mass` and `solid` and writes only to arrays of its own (`_pass`). Nothing changes until `settle()` takes the answer, which `Pond._flow` does at the next physics frame, so the liquid is one frame behind and whatever reads it in the meantime sees a whole, steady picture. **Every method that changes the grid (`setup`, `grow`, `read_ground`, `read_rows`, `fill`, `add`, `take`, `wake`, `step`) settles first**; code that writes `grid.mass` or `grid.solid` directly (some checks do) must call `grid.settle()` first. A pond settles in `_exit_tree`, so a core is never left working on a grid that is going. `step()` is still there and is done at once (unit tests use it).
 
 ## Reading ground a little at a time (2026-11-06)
 When a pool makes room (`Pond._make_room`), the strips of ground it must read are no longer read at once: they are cut into pieces of at most `READ_CELLS` cells, queued in `_to_read`, and `_read_a_little` reads one a frame, so a big dig never stalls a frame. `_make_room` waits while the queue is not empty. The flow itself runs on a worker thread (see the section above): `Pond._flow` settles the grid before anything reads it.

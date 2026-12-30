@@ -47,16 +47,6 @@ func shake(amount: float) -> void:
 	_trauma = minf(_trauma + amount, 1.0)
 
 
-## How far the screen is moving right now, in pixels: the same amount a stroke drawn on the ground
-## is nudged by. Includes both trauma shake and spellbook overload shake.
-static func shake_px(tree: SceneTree) -> float:
-	var camera := tree.get_first_node_in_group("game_camera") as GameCamera
-	if camera == null:
-		return 0.0
-	var trauma_px := camera._trauma * camera._trauma * MAX_OFFSET * gain(tree)
-	return trauma_px + _player_overload_px(tree)
-
-
 static func _player_overload_px(tree: SceneTree) -> float:
 	var player := tree.get_first_node_in_group("player") as Wizard
 	if player == null or player.dead or player.ledger == null:

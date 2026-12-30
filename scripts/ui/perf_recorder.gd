@@ -1,9 +1,9 @@
 class_name PerfRecorder
 extends Node
 
-## Writes down how the game ran, beside the match log, for every real match the person plays (in a
-## network game too, on the person's own
-## machine; never on the dedicated server). One sidecar file a world, in user://perf_logs/, named
+## Writes down how the game ran, beside the match log, for every real match the person plays (and
+## on dedicated servers when live-enabled via GameSettings). One sidecar file a world, in
+## user://perf_logs/, named
 ## perf_<stem>.jsonl.zst with the same stem as the
 ## world's match log (`MatchRecorder.stem_for`), and its `t` is the match log's clock, so a reader
 ## merges the two by time (tools/read_perf.py).
@@ -50,7 +50,6 @@ static var folder := FOLDER
 var arena: Node
 var _log: JsonLog
 var _stem_path := ""
-var _path := ""
 var _match_log: MatchRecorder    # the match log's clock, when a match is written beside this file
 var _own_clock := 0.0            # the clock when there is no match log: it counts the same way
 var _last_usec := -1
@@ -132,7 +131,6 @@ func _open_log() -> void:
 	_log = JsonLog.create(_stem_path)
 	if _log == null:
 		return
-	_path = _log.path
 	_write("head",
 		{"window": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
 		"mode": DisplayServer.window_get_mode(),

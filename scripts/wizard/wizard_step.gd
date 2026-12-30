@@ -2,9 +2,8 @@ class_name WizardStep
 extends RefCounted
 
 ## One tick of a wizard's movement, as one function, so that the body, the server, client
-## prediction and replay all run the same steps. Stage 3 of
-## docs/handoff/29_authoritative_server.md depends on it: a replay of unacknowledged inputs is
-## just this function called again.
+## prediction and replay all run the same steps (#475): a replay of unacknowledged inputs is just
+## this function called again.
 ##
 ## Before the tick the body has its record (from a person's keys, a brain, or a replay);
 ## this function takes the record it is given into the pad, so the caller can pass any record.

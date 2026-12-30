@@ -71,7 +71,7 @@ func _ready() -> void:
 	_body.tint(Color(0.5, 0.35, 0.75, 0.0))
 	_body.play("idle")
 	add_child(_body)
-	# a caster with a familiar has a copy of it that follows the decoy (33_familiars.md)
+	# a caster with a familiar has a copy of it that follows the decoy
 	if familiar != "":
 		_bring_familiar.call_deferred(familiar)
 	if magic != null:

@@ -16,7 +16,6 @@ static var min_rise: float = vine["least"]    # even a short line grows a vine y
 var line := PackedVector2Array()
 var _top := Vector2.ZERO
 var _bottom := Vector2.ZERO
-var _age := 0.0
 var _hang: Node2D
 var _hitbox: DrawnBox  # the size of the vine as it is drawn, grown: what a hand takes hold of
 
@@ -67,7 +66,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_age += delta
 	_burn(delta, Rect2(_top.x - 10.0, _top.y, 20.0, _bottom.y - _top.y))
 
 
@@ -85,10 +83,6 @@ func climbs_at(hands: Vector2) -> bool:
 
 func vine_x() -> float:
 	return _top.x
-
-
-func top_y() -> float:
-	return _top.y
 
 
 func bottom_y() -> float:

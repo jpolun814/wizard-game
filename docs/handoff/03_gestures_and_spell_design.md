@@ -6,18 +6,9 @@
    `_active_mask`, so Left then Middle counts as Earth. Points are recorded relative to where the press began.
 2. **On release** (`Caster._end`):
    - **Too short:** a stroke shorter than `MIN_STROKE_LENGTH` (20 px) is ignored.
-   - **Recognizer:** the $1 recognizer scores the stroke against **only the templates bound to that button
-     combination** (`StrokeReader.templates_for`). This restriction is why a Stonefall can't come out as a Tornado.
-   - **Shape detectors** then run for shapes $1 handles badly (all in `StrokeShapes`, asked by `StrokeReader._detect` and claimed in `_read_shapes`): `inward_spiral`, `ring_then_line_split` (Push),
-     `snowfall_line`, `cloud_line` (also Frost Bridge's wave), `pit_stroke`, `cone`,
-     `icicle_triangles`, `rising_wave` (Smoke Screen), `stem_and_arc` (a stroke that sets off upward and curls: Liana,
-     Geyser and Spore Puff, told apart by proportions in `stem_gesture`), `swell` (Tide Surf, Leech and Thorn Whip: a long rise to a curling crest), `coil`
-     (Tornado), `sawtooth` (Bramble), `w_shape` (Flytrap) and `pad_line` (Lily Pads). Flare, Decoy, Eclipse and Hex are
-     $1 templates (a flame, a figure of eight, a crescent, a pentagram, a geyser peak). A detector match claims the reading (`StrokeReading.claim`: score 1.0) and fills `info`.
-   - **Straight strokes:** a flick that is near-vertical becomes `wall` (Firewall). A flick starting on solid
-     ground with Earth held becomes `stone_wall`.
-   - **Thresholds:** a score below `tolerance` (0.70) is a misfire, which costs
-     stamina and plays a fizzle. A recognized shape with no spell on those buttons is also a misfire.
+   - **Recognizer:** the `$Q` point-cloud recognizer (`QRecognizer`, backed by `addons/q_recognizer_cpp` when built, and `GestureLibrary`) scores the stroke against **only the templates bound to that button combination** (`GestureLibrary.recognizer(options.keys())`). This restriction is why a Stonefall can't come out as a Tornado.
+   - **Disambiguation & measurement** (`StrokeReader.read`): distinguishes upward-opening V cones (`_is_v` -> `icicles`) and horizontal-then-up L strokes (`_is_across_and_up` -> `flame_wall`), then `_measure()` populates placement fields in `reading.info` (radius, center, cone span, line endpoints, etc.) using `StrokeMeasure` and `GestureTemplates.bounds`.
+   - **Thresholds:** a score below `tolerance` is a misfire, which costs stamina and plays a fizzle. A recognized shape with no spell on those buttons is also a misfire.
 3. **`cast_resolved`** goes to the arena, which deducts the cost (`SpellData.cost_for`, scaled by drawn size)
    and spawns the effect.
 
@@ -42,23 +33,16 @@
    school, gesture name, targeting, cost, draw, effect and a short damage line. Put the effect script's path in `effect_path`
    if it is placed as one effect (see `Arena._new_effect`). If what it sends starts at the staff's gem or the mouth and not the
    middle of the body, say which in `leaves` (the answers: `SpellCast.start_of`); the recipe takes its start from `SpellCast.start()`.
-2. **Template or detector:**
-   - **$1 template** (for an outline-like shape): add to `recognizer_templates()`, plus an alias if several
-     templates mean one gesture.
-   - **Detector** (for a structural shape): write `my_shape(points) -> Dictionary` as a static function in `gesture/stroke_shapes.gd`. Ask it in `StrokeReader._detect` only
-     when `options.has("my_shape")`, and claim it in `_read_shapes` at the place where it must rule others out, with what `info` needs.
-   - Robust detectors measure structure, not exact geometry. Count turns, check straightness with
-     `StrokeMeasure.max_deviation`, compare arm lengths, check whether the stroke closes (start near end), and use total
-     turning angle measured over spans of a few pixels (2 px steps are noisy).
-3. **Preview:** add `preview_points("my_shape")`, plus `preview_ground` if it must start on the ground.
+2. **Gesture examples & baking:**
+   - Add stroke examples under `data/gestures/` and bake `data/gesture_clouds.bin` with `godot --headless --path . -s tools/bake_gestures.gd`.
+   - Add any placement measurements needed in `StrokeReader._measure()` (`scripts/gesture/stroke_reader.gd`).
+3. **Preview:** add `preview_points("my_shape")` in `GestureTemplates`, plus `preview_ground` if it must start on the ground.
 4. **Routing:** a simple effect needs nothing (its resource names the script). A spell that needs more gets a recipe in one of the four tables (`CasterSpells`, `AimedSpells`, `PlacedSpells`, `ShapeSpells`, in `scripts/spells/`) and lists itself in that table's `recipes`.
-5. **Tests:** add the gesture to the mirrored list in `tests/checks/test_gestures.gd` (removed 2026-12-18) if direction shouldn't matter,
-   plus any special checks. The rotated-cone checks are an example.
-6. **Drawing on the move:** run `godot --headless --path . -s ai_tools/measure_drift.gd` (about half an hour with `-- hands=0`; without it each attack is also drawn by eight wandering hands, as the AI's is in a fight, which takes hours for the whole table and has so far been done for Eagle (#115), Pebble, Ignite, Frostbolt and Shadow Step (#285), the most cast first; the other attacks are still without hands, so their figures are too kind: a flick takes 15 to 23 minutes; `only=Push,Eagle` measures those alone and keeps the other rows) and keep the whole table it writes to `data/ai/stroke_drift.json`: a new gesture changes other spells' figures too. It measures the stroke as the hand draws it (`BrainShapes.drawn`, which the hand builds its strokes from: size, both ways round where mirrored, a sided stroke's leftward figures under `leftward`, and an aimed one's at every 45 degrees under `aims`), so a changed `drawn` size needs it too. `misread` lists the ways, in degrees, that an aimed stroke is taken for something else or nothing, and the AI does not aim it there, nor between such an angle and the next it was drawn at (#283, #430; `angles` measures only that). Each way is drawn a hair to each side of it, so one lying right on a reading's edge (20 degrees off upright is a wall's) counts as misread: there the reading falls either way with where the wizard stands. A spell with no row, or a row for another size, fails the spell audit.
+5. **Tests:** add gesture checks in `tests/unit/test_gestures.gd`.
+6. **Drawing on the move:** run `godot --headless --path . -s ai_tools/measure_drift.gd` (about half an hour with `-- hands=0`; without it each attack is also drawn by eight wandering hands, as the AI's is in a fight, which takes hours for the whole table; `only=Push,Eagle` measures those alone and keeps the other rows) and keep the whole table it writes to `data/ai/stroke_drift.json`: a new gesture changes other spells' figures too. It measures the stroke as the hand draws it (`BrainShapes.drawn`: size, both ways round where mirrored, a sided stroke's leftward figures under `leftward`, and an aimed one's at every 45 degrees under `aims`), so a changed `drawn` size needs it too. `misread` lists the ways, in degrees, that an aimed stroke is taken for something else or nothing, and the AI does not aim it there, nor between such an angle and the next it was drawn at (#283, #430; `angles` measures only that). Each way is drawn a hair to each side of it, so one lying right on a reading's edge (20 degrees off upright is a wall's) counts as misread. A spell with no row, or a row for another size, fails the spell audit.
    **How often a hand draws it:** also run `godot --headless --path . -s tools/measure_read.gd` and keep `data/ai/stroke_read.json` (about 40 minutes; a new or changed gesture changes other spells' figures too, so run the whole of it). `tests/unit/test_brain_reads.gd` fails until it is run.
-7. **Dark wizard:** in the spell's data, `strikes` (used against someone) or `helps` (cast for oneself), and `drawn` if its shape is put somewhere (all explained over the fields in `Spell`). No code in `BrainHand`, using preview points
-   placed and scaled in the world.
-8. **Run** `tests/checks/test_gestures.gd` (removed 2026-12-18). Every check must pass.
+7. **AI data:** in the spell's `.tres`, set `strikes` (used against someone) or `helps` (cast for oneself), and `drawn` if its shape is put somewhere (explained on `Spell`). No per-spell code in `scripts/brain/`.
+8. **Run** `python tools/test.py tests/unit/test_gestures.gd` and `tests/audit/test_spells_audit.gd`. Every check must pass.
 
 ## Testing pitfalls already found
 
@@ -66,8 +50,8 @@
   fail on real hands.
 - **Preview too small:** a preview drawn too small (a short Push tail, a shallow crack zig) fails at 0.7x size.
   Make previews bold.
-- **Template collisions:** a $1 template from another school can steal a match if templates aren't restricted
-  to the held buttons. That is why they are restricted.
+- **Template collisions:** a `$Q` template from another school can steal a match if templates aren't restricted
+  to the held buttons. That is why `GestureLibrary.recognizer` restricts by button mask.
 - **Partial detection:** the caster's templates load in `_ready`, so tests must run in `_process` (first frame),
   not `_initialize`.
 
@@ -88,64 +72,49 @@
 
 ## School identities
 
-Six schools, each cast with its own mouse buttons (see `SpellData.SCHOOL_BUTTONS`). A shape may repeat in two schools only
+Seven schools, each cast with its own mouse buttons (see `SpellData.SCHOOL_BUTTONS`; players see the school names via `SpellData.school_name`). A shape may repeat in two schools only
 where it makes sense for both, and two spells on one button combination never share a shape.
 
-- **Fire** (Left, orange `#ff6a2a`): burning, heat, lightning from the sky, light and smoke. Spark is Fire but stays
+- **Fire / Pyromancy** (Left, orange `#ff6a2a`): burning, heat, lightning from the sky, light and smoke. Spark is Fire but stays
   lightning-yellow (`SpellData.SPELL_COLORS`).
-- **Water** (Right, cyan `#7fd8ff`): slowing, freezing, solid ice you can stand on, dousing, floods. Control rather than
+- **Water / Aquamagy** (Right, cyan `#7fd8ff`): slowing, freezing, solid ice you can stand on, dousing, floods. Control rather than
   burst damage. Ice is part of Water.
-- **Air** (Middle, pale silver `#d8e4ee`): pushing, deflecting, shields, wind. Little or no damage. Push is the only spell that
-  lifts the wizard.
-- **Earth** (Left + Right, brown `#b8864a`): stone, ground, sand, weight. Slow, heavy, terrain-shaping.
-- **Flora** (Left + Middle, green `#6fcf6a`): plants. They grow, hold and trap, and every one of them burns. Not called
-  Nature, so lightning is not confusingly "not nature".
-- **Shadow** (Right + Middle, purple `#7a5aa0`): sight, decoys, curses and gravity. No wizard has a school of its own:
-  everyone casts from the same pool.
+- **Air / Aerokinesis** (Middle, pale silver `#d8e4ee`): pushing, deflecting, shields, wind. Little or no damage.
+- **Earth / Terramancy** (Left + Right, brown `#b8864a`): stone, ground, sand, weight. Slow, heavy, terrain-shaping.
+- **Flora / Druidry** (Left + Middle, green `#6fcf6a`): plants and beasts. Plants grow, hold and trap, and every one of them burns.
+- **Shadow / Umbramancy** (Right + Middle, purple `#7a5aa0`): sight, decoys, curses and gravity.
+- **Blood / Necromancy** (Left + Right + Middle): blood, bone, life-drain and undead; spells spend **max stamina**.
 
-## Interactions worth building (owner-approved direction: physical consistency)
+## Interactions (physical consistency)
 
 - **Fire and ice:** Fire melts icicles and Blizzard snow; Frost puts out fire patches.
 - **Lightning and stone:** lightning hits a Stone Wall instead of whoever is behind it.
 - **Push and hazards:** pushing an enemy into Mudslide or fire makes those hazards a combo.
-- **Wind and fire:** Tornado carries fire patches, becoming a fire whirl.
-- **Force and ice:** a frozen enemy shatters with Force or Earth. This already exists; keep the pattern.
-- **Built (`tests/checks/interaction_check.tscn` (removed 2026-12-18)):** cold and water put fire out (`SpellTargets.douse`: a Frostbolt's shatter, a Geyser, Blizzard snow put out a Firewall, burning ground or a Bonfire; each has a `quench`); fire bakes a Mudslide dry; Spark sets plants alight and, landing in a pool, shocks whoever stands in it clear of the bolt; a Tornado that meets a fire becomes a fire whirl (`Tornado.ablaze`). A new fire joins the `"fires"` group, gets a `quench` if water should stop it, and says where it burns with `fire_profile` (see `FireQueries.fire_points`); it burns only where it says, so a fire not yet lit says only what is.
+- **Wind and fire:** Tornado carries fire patches, becoming a fire whirl (`Tornado.ablaze`).
+- **Force and ice:** a frozen enemy shatters with Force or Earth.
+- **Implemented laws** (see "The world has laws" below): cold and water put fire out (`Elements`, `quench`); fire bakes a Mudslide dry; Spark sets plants alight and, landing in a pool, shocks whoever stands in it clear of the bolt. A new fire joins the `"fires"` group, gets a `quench` if water should stop it, and says where it burns with `fire_profile` (`FireQueries.fire_points`).
 
-## Spells added later (gestures chosen with the owner)
+## Notes on specific complex spells
 
-- **Vacuum** (Air, lungs: an infinity sign on its side, `Lungs.smother`): the air is drawn out of one wizard's lungs. It breaks when the caster casts again or is hurt.
-- **Updraft** (Air, arrow up): a lasting column; any number; lifts by adding to `velocity.y`.
-- **Silence** (Shadow, slashed circle): a ring in which `Wizard.silenced()` is true, so the player's caster is disabled, a brain will not start a cast and chants are refused (`is_muted`).
-- **Fight or Flight** (Blood, question mark): by a coin flip (the cast's own seeded dice) the target either fights (`rage_time`: the game casts random known spells for them through `Wizard.ensure_caster`, and their own casts are blocked) or flees (`fear_time`, `afraid_of`: cannot walk toward the caster).
-- **Sinkhole** (Earth, a U; the pit is as wide as the U, between 50 and 130 px to a side): `RockWorld.dig` changes the outline the rock is cut from and cuts the world again. Permanent. Works on any ground: a world's rock (a castle floor is a slab, and the pit goes through it to the floor below), and the waiting room's ground, which is a line of heights every `Terrain.EDGE_STEP` (8) pixels so that a pit keeps the shape that was drawn. `tests/checks/sinkhole_biomes_check.tscn` (removed 2026-12-18) digs one in every biome. `Sinkhole.fit` lays the drawn line onto the world: a U drawn down into the ground is as deep at each place as the line sinks below the surface there, and one drawn in the open air is let down so its top rests on the ground (its height is the depth; never deeper than a jump clears). The AI does not know about pits: a wizard may walk into one.
-- **Sneak** (Shadow, wave): the wizard shows at a third of their strength for a while (`Wizard.fade_time`, mark `FADED`, so other machines see it). Nothing is coded for the dark: a faint sprite is simply hard to see there.
-- **Hunter's Mark** (Blood, arrow): `HuntersMark` keeps an edge arrow (group `"hunts"`) on the nearest other wizard for a while; only the caster's machine shows it.
-- None of these five is known to the AI wizards yet (`WizardBrain` has no score or stroke for them).
+- **Vacuum** (Air, `Lungs.smother`): draws air out of one wizard's lungs; breaks when the caster casts again or is hurt.
+- **Updraft** (Air): a lasting column; any number; lifts by adding to `velocity.y`.
+- **Silence** (Shadow): a ring in which `Wizard.silenced()` is true, disabling casting and refusing chants (`is_muted`).
+- **Fight or Flight** (Blood): by a seeded coin flip the target either fights (`rage_time`: casts random known spells) or flees (`fear_time`, `afraid_of`: cannot walk toward the caster).
+- **Sinkhole** (Earth): `RockWorld.dig` permanently cuts the rock outline (and castle slabs, mountain ridges, or the waiting room's height line). `Sinkhole.fit` lays the drawn U onto the world.
+- **Sneak** (Shadow): fades the wizard (`Wizard.fade_time`, synced via `FADED`).
+- **Hunter's Mark** (Blood): `HuntersMark` keeps an edge arrow (group `"hunts"`) on the nearest other wizard; only the caster's machine shows it.
 
-## The spell pool
-
-Every spell, its shape, its counter and its gate tags are in `docs/spell_pool.md`. Design
-each new spell with the checklist in `AGENTS.md` §6, and expect the owner to veto physics they find unfair.
+All spell definitions live in `data/spells/*.tres` (source of truth). Design each new spell against the rules in `AGENTS.md`.
 
 ## Rituals (typed)
 
-- **Said once, kept for the match:** Land, Insight, the Second Leap and Swift Feet (`Ledger.LASTING`, `Ledger.settle`): the gift stays through every world once the chant works. The others (Bonfire, Boundless Vigour, Rift, Deep Breath, Mark, Return) are cast again each time.
-- **Chanting needs breath:** nobody can chant while `Lungs.holding()` (under water, in the Chant of the Deep Breath, or `smothered` by Vacuum). New ways to hold the breath set that, and need no check of their own. While held without the chant, the air (`breath`) runs down and then the wizard suffocates.
-- **Scrying** (`Scrying`, `EdgeArrows` group `"scryings"`): the chant fixes an arrow at the screen edge on the nearest page the speaker has not read; it goes when that page is read, and chanting again looks for another.
-- **Existing:** the `RITUALS` table in `scripts/arena/ritual_input.gd` holds them: Land (minimap), Insight (enemy info), Bonfire (a healing fire), Boundless Vigour (endless stamina), Second Leap, Rift, Swift Feet, Deep Breath, Mark and Return, and Darkvision (`melius in tenebris video`: the light of a flare with no flame, `Flare.unseen`; said again in each world, and the brain says it in the dark, `BrainMend`).
+- **Said once, kept for the match** (`Ledger.LASTING`, `Ledger.settle`): Land, Insight, Skystep, Swift Feet, Darkvision. The gift stays through every world once the chant works.
+- **Chanting needs breath:** nobody can chant while `Lungs.holding()` (under water, in Deep Breath, or `smothered` by Vacuum). While held without Deep Breath, air (`breath`) runs down and then the wizard suffocates.
+- **Dowsing** (`Dowsing`, `EdgeArrows` group `"dowsings"`): fixes an arrow at the screen edge on the nearest unread page; goes when read, and chanting again looks for another.
+- **Full list:** `RitualInput.RITUALS` in `scripts/arena/ritual_input.gd` holds every chant: toggles (`minimap` Rite of the Land, `insight` Chant of Insight, `scrying_eye` Chant of the Scrying Eye), buffs/utility (`boundless` Blessing of the Wellspring, `double_jump` Blessing of Skystep, `rift` Incantation of the Fool's Gate, `haste` Charm of Swift Feet, `deep_breath` Blessing of the Deep Breath, `dowsing` Chant of Dowsing, `darkvision` Charm of Darkvision), and the eight healing chants (`mending`, `rest`, `recovery`, `stitch`, `gamble`, `long_rest`, `second_chance`, `restoration` — laws in `Mending`).
 - **Chants are Latin-ish and grammatical-sounding.** Longer chants are for stronger effects.
-- **Accuracy sets power.** Stopping partway does nothing; garbling backfires.
+- **Accuracy sets power.** Stopping partway does nothing; garbling below 0.6 backfires.
 - **Text:** the spellbook shows each ritual's name, chant and one short line. Never repeat "costs no stamina".
-- **Unbuilt ideas from the original vision:** Words of Unmaking (clear hazards), Scrying (preview the next
-  wave), Ward of True Sight (cure blind), Summoning of the Bound Servant.
-
-
-## Detectors read before the recognizer
-
-Read before the recognizer's guess, in `Caster` (each only on the buttons whose spells use that gesture): `hailstorm` (a ring, a line out, a line down), `feather` (three sweeps across, each bent down in the middle and ending lower than it began, like a falling feather's path), `sphere` (a ring drawn from the bottom, then a level line: the ring-then-line reading with a level tail), `hand` (five peaks, one after another, returning along a base) and `portrait` (a closed box
-taller than it is wide, with four corners; a leaning box is turned upright first). Near misses (four or six fingers, a box on its side, an oval, an open box, a straight zigzag, two sweeps, sweeps bent upward) are in
-`tests/checks/test_gestures.gd` (removed 2026-12-18).
 
 ## The world has laws; spells only make things (owner, 2026-11-20: "that's the point")
 
@@ -167,7 +136,7 @@ taller than it is wide, with four corners; a leaning box is turned upright first
 
 **Rules for new work:**
 1. A thing that is water, fire, wind or a blow joins the group and answers the method in the table. It does not look for the thing it affects.
-2. A reaction is written once, in `Elements`, `Damage` or `Substances`, or (a new family) in a new class of the same kind with a row in this table. A check beside it proves it with a stand-in that is no spell (`tests/checks/water_stand_in.gd` (removed 2026-12-18), `wind_stand_in.gd`, `shot_stand_in.gd`; `laws_check` and `interaction_check` use them).
+2. A reaction is written once, in `Elements`, `Damage` or `Substances`, or (a new family) in a new class of the same kind with a row in this table. Guard it with stand-in tests in `tests/unit/test_laws_and_states.gd`.
 3. What a person sees and hears of a law (the steam, the hiss) is made in the law, so it is the same whatever the cause.
 4. A thing's own element (a creature's `weak`/`resist` school, a spell's colour) is an element tag, not a law.
 

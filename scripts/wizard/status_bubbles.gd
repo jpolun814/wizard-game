@@ -34,6 +34,8 @@ const NAMES := {"frozen": "Frozen", "slowed": "Slowed", "tangled": "Tangled", "d
 	"wet": "Wet", "burning": "Burning", "oiled": "Oiled", "sturdy": "Sturdy", "fireproof": "Fireproof",
 	"invisible": "Invisible", "unconscious": "Unconscious", "pursued": "Pursued", "mending": "Mending",
 	"second_chance": "Second chance", "doll": "Voodoo"}
+# what each state does to whoever is in it, as the spellbook says when the mouse rests on its
+# picture
 const TIPS := {
 	"wet": "Take more damage from electricity\nFreeze faster and for longer",
 	"burning": "Take fire damage over time\nSet fire to anything else you touch",
@@ -64,8 +66,6 @@ const TIPS := {
 	"mending": "Regain max stamina over time",
 	"second_chance": "Come back to life if you die\nOnly works once",
 	"doll": "Take a punch whenever the doll is punched",
-# what each state does to whoever is in it, as the spellbook says when the mouse rests on its
-# picture
 }
 const MIDDLE := Vector2(0.0, -34.0)
 
@@ -121,8 +121,6 @@ func states() -> Dictionary:
 	return _states(false)
 
 
-## drawn: what the person at this machine is shown. A curse is drawn only for its caster and the
-## hexed one, so nobody else sees it.
 ## What the person at this machine is shown: the states, with a curse only for its caster and the
 ## hexed one (the same list the bubbles are drawn from).
 func drawn() -> Dictionary:
@@ -216,10 +214,6 @@ func ring_of(name: String) -> float:
 	if seconds < 0.0:
 		return -1.0
 	return clampf(seconds / maxf(_most.get(name, seconds), 0.001), 0.0, 1.0)
-
-
-func names() -> Array[String]:
-	return _active
 
 
 ## The node the bubbles are drawn on: a child of the wizard, in front of its body.

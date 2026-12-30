@@ -7,8 +7,7 @@ extends Lab
 ## next begins a moment later. Every round is written down in detail by
 ## DuelLog (user://duel_logs/), so the way a person fights and dodges can be studied against the
 ## AI's.
-## The AI plays at the level the waiting room's wall was last set to, or level 9 when it has not
-## been set.
+## The AI plays at the level the waiting room was last set to, or level 9 when it has not been set.
 
 const CHUNKS := 5            # the room: 30 columns, a little over one screen
 # columns in from each wall where the two begin (about 450 px apart: within sight and reach)
@@ -17,7 +16,6 @@ const WAKE_AFTER_START := 2.0  # seconds before the AI moves: time to open the b
 const NEXT_ROUND_IN := 3.0
 
 
-## Level ground from wall to wall.
 ## What each side is dealt: five attacks, two ways about and three defenses (ten spells, and the
 ## chants), none the same as the other side's (owner, 2026-11-22: not three).
 const BOOK := [5, 2, 3, 0]
@@ -49,6 +47,7 @@ func _scene_name() -> String:
 	return "duel"
 
 
+## Level ground from wall to wall.
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
 	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)

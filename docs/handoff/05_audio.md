@@ -2,10 +2,10 @@
 
 ## How sound works in the game
 
-- **Playing sounds:** `Sfx.play("name", world_position_or_null, volume_db, pitch_spread)`.
+- **Playing sounds:** `Sfx.cue(owner, event, world_position_or_null, volume_db, pitch_spread)` (see "Every sound has one owner" below). Voices (`jump_voice_*`, `hurt_voice_*`) play via `Sfx.speak` and use `Sfx.VOLUME`.
   - World sounds pan and fade with distance; pass `null` for interface sounds.
-  - Files `audio/name_1.wav`, `name_2.wav` and so on are random variants of one name (footsteps, voices, stones).
-  - `Sfx.VOLUME` balances loudness per name. Add an entry whenever you add a sound, then run `python tools/level_sounds.py` (it lists what is off its target loudness; `--apply` fixes it) and judge by ear.
+  - Files `audio/<owner>__<event>_1.wav`, `_2.wav`, etc. are random variants of one event (footsteps, stones).
+  - `data/sound_levels.json` balances loudness per sound. Run `python tools/level_sounds.py` (it lists what is off its target loudness; `--apply` fixes it) and judge by ear.
 - **Mute:** M mutes everything.
 
 ## Where sounds come from
@@ -13,10 +13,7 @@
 - **NOX SOUND's Essentials Series (CC0) is the preferred source now** (owner, 2026-11-19: "use as many sounds from the same pack as possible"). Look there first; it is unpacked into a scratch folder and cut by two scripts:
   - `tools/make_voices.py`: the four wizard voices, `hurt_voice_N_k` (short hit grunts) and `jump_voice_N_k`. `WizardLook.jump_sound` and `hurt_sound` pick the voice a look carries (`voice_1`, `voice_3` men, `voice_4`, `voice_5` women), chosen in the character creator.
   - `tools/make_nox_sounds.py`: `wizard__step_<ground>_k` (the biome decides the ground: `Wizard.STEP_SOUNDS`), `wizard__land_<ground>_k`, `firewall__burn` (a camp fire), `water_jet__jet` and `geyser__geyser` (a waterfall), `raise_dead__rise` (a cave rumble, thuds of earth and a door's creak), `wizard__step_mud_k` (a wizard in a Mudslide), `blizzard__wind` (wind), `tide_surf__sea` (the sea) and `tornado__whirl` (wind in a forest). It keeps the recipes of `pickup` (a coat), `push_air` (a bag and a coat) and `quicksand` (a step in mud) but writes none of them. **Owner, 2026-11-20: prefer pure sounds** (one pack, no other recordings mixed in); `raise_dead__rise` and `push_air` layer only NOX recordings. The pack also has sea, rain, wind, cave and fire loops, and more footsteps (sand, mud, metal, water), not used yet.
-- **Copied files:** the older sounds were copied from the packs below; `tools/prepare_art.py` keeps the record of which file each came from (see `SOUNDS` there) and writes nothing:
-  - Kenney's Sci-fi, Interface, RPG Audio, Impact and Platformer packs;
-  - OpenGameArt's CC0 packs by rubberduck (80 RPG SFX, 80 creature SFX, 100 SFX, 100 SFX #2), "magic spell
-    sfx", "ice spells", "freeze spell" and "fireball 1".
+- **Older CC0 packs:** recorded in `art/CREDITS.md` (Kenney Sci-fi/Interface/RPG/Impact/Platformer packs; OpenGameArt CC0 packs by rubberduck, JaggedStone, rockseller, etc.).
 - **Mixed sounds:** `spark__spark`, `intro__blink` and `fire_breath__breath` are layered by `tools/make_sounds.py` from recordings only. The synthesized parts (a noise crack, a sine thump) were taken out on 2026-11-19, because an agent must not make sounds:
   - **spark:** thunder from its first crack (the electric snap is gone with the synthesized crack; it may want a recording back).
   - **blink:** an electric teleport crackle over an air rush.
@@ -56,7 +53,7 @@
 
 ## Music
 
-**Not in the game yet (owner, 2026-11-20): the music is not ready.** `Music.in_the_game` is `false` (nothing plays) and builds exclude `music/*`. Which track goes where, and how to switch it on, is in `docs/music_plan.md`.
+**Not in the game yet (owner, 2026-11-20): the music is not ready.** `Music.in_the_game` is `false` (nothing plays) and builds exclude `music/*`.
 
 - **`Music`** (autoload, `scripts/core/music.gd`): each place has a track (`Music.TRACKS`: place -> file in `music/` and its loudness). A screen calls
   `Music.play_for(place)` and the track crossfades; a place with no track fades to quiet; a screen that does not call it (Library, loading, cut-scenes)
@@ -83,5 +80,5 @@ To change a sound: replace that owner's file (keep the name). To add one: copy a
 ## Checking sounds without ears (owner asked, 2026-11-20)
 
 An agent cannot hear, but three things stand in for part of it. None replaces the owner's ear (they judge taste and loudness by listening); they catch wrong category, wrong timing and broken files.
-- **`tools/sound_search.py`** (LAION CLAP, a model that puts sounds and sentences in one space; first use downloads ~600 MB). `index <folders>` once (indexed now: NOX, the OpenGameArt CC0 packs the game's older sounds came from, and two unlicensed-as-far-as-we-know packs, `400 Sounds Pack` (kept in `~/Documents/wizard-game-sources/`, moved out of Downloads 2026-11-20) and `96 Extra SFX`: search them, but use nothing from them before their licence is found; `index` adds to `tools/sound_index.npz`, which is not in git; `tools/audit_sounds.py` and `docs/sound_audit.md` judge every game sound against these), then `find "a heavy stone door scraping"` ranks the pack's recordings by how well they match the words: use it to choose a sound instead of guessing from file names. `label file.wav` says what a file sounds like among 16 plain kinds, and `check "a footstep" a.wav b.wav` scores files against one description. Only order and gaps in the scores mean anything. Run `label` on every new sound before showing it to the owner: a "footstep" that reads as a whoosh is wrong.
+- **`tools/sound_search.py`** (LAION CLAP, a model that puts sounds and sentences in one space; first use downloads ~600 MB). `index <folders>` once (indexed now: NOX, the OpenGameArt CC0 packs the game's older sounds came from, and two unlicensed-as-far-as-we-know packs, `400 Sounds Pack` (kept in `~/Documents/wizard-game-sources/`, moved out of Downloads 2026-11-20) and `96 Extra SFX`: search them, but use nothing from them before their licence is found; `index` adds to `tools/sound_index.npz`, which is not in git; `tools/audit_sounds.py` judges every game sound against these), then `find "a heavy stone door scraping"` ranks the pack's recordings by how well they match the words: use it to choose a sound instead of guessing from file names. `label file.wav` says what a file sounds like among 16 plain kinds, and `check "a footstep" a.wav b.wav` scores files against one description. Only order and gaps in the scores mean anything. Run `label` on every new sound before showing it to the owner: a "footstep" that reads as a whoosh is wrong.
 - **Sound triggers** (no test checks these now): footsteps only when walking, a landing only after a fall, no steps on a wave. Listen for them after any change to a trigger.

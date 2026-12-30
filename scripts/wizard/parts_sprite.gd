@@ -4,8 +4,8 @@ extends AnimatedSprite2D
 ## A wizard's body. For a wizard made of parts, it draws nothing itself: it keeps the animation and
 ## the frame, and one sprite for each part, stacked back to front
 ## in a CanvasGroup, keeps the same ones. The group is drawn as one picture, so a body that fades
-## shows no part through another. For any other figure (a bear, a
-## golem, the older art) it is an ordinary AnimatedSprite2D: see wear_frames.
+## shows no part through another. For any other figure (a bear or a golem) it is an ordinary
+## AnimatedSprite2D: see wear_frames.
 ## Fade or color it with tint() and give it a material with shade(), not with `modulate` and
 ## `material`, which would miss the group.
 
@@ -136,11 +136,6 @@ func tint(color: Color) -> void:
 
 func tinted() -> Color:
 	return _tint
-
-
-## Marks the shared shader parameters on the body material as changed so layers sync once.
-func mark_shader_dirty() -> void:
-	_dirty_params = true
 
 
 ## Sets one shared shader parameter on the body material and marks it dirty only if changed.

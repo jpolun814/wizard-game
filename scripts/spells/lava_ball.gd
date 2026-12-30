@@ -5,9 +5,8 @@ extends Area2D
 ## platform catches
 ## fire and anything close by is burned. A ball that strikes someone lands on them. It is a shot
 ## like any other: a
-## Gust, Push or Tornado turns it, a Black Hole swallows it, a Barrier stops it, and a stone wall
-## takes the
-## blow. Lava burns whoever it lands on, the caster included.
+## Gust, Push or Tornado turns it, a Black Hole swallows it, a Barrier turns it away, and a stone
+## wall takes the blow. Lava burns whoever it lands on, the caster included.
 
 const GRAVITY := 900.0
 const DAMAGE := 6
@@ -71,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-## It strikes someone in its way. A Barrier stops it dead; otherwise it lands on them.
+## It strikes someone in its way. A Barrier turns it away; otherwise it lands on them.
 func _on_body(body: Node2D) -> void:
 	if _spent or not SpellTargets.affects(body):
 		return

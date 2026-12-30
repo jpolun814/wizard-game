@@ -91,7 +91,6 @@ var _local_child := LocalServer.new()
 var _refusal := ""  # why the host turned away or dropped this machine; outlives the drop
 var _open := true  # whether the host still lets new joiners in (false once a match has started)
 var _scenes := {}  # peer id -> the scene that peer last said it is in
-var _later := {}  # peer id -> true: it came into this machine's scene after this machine had
 # who is in the game has changed, and it is yet to be told (see _tell_later), the roster too
 var _telling := false
 var _roster_news := false
@@ -226,7 +225,6 @@ func host() -> Error:
 	seat_states = []
 	my_seat = -1
 	_scenes = {}
-	_later = {}
 	roster_changed.emit()
 	return OK
 
@@ -301,7 +299,6 @@ func join(address: String) -> Error:
 	seat_states = []
 	my_seat = -1
 	_scenes = {}
-	_later = {}
 	return OK
 
 
@@ -325,7 +322,6 @@ func leave() -> void:
 	seat_states = []
 	my_seat = -1
 	_scenes = {}
-	_later = {}
 	connections = {}
 	queues = {}
 	_gates = NetInput.Gates.new()
@@ -335,7 +331,6 @@ func leave() -> void:
 	_held = NetSnapshot.Held.new()
 	_latest_snap_tick = 0
 	_interp_tick = 0.0
-	NetSend.clear()
 	_lines = {}
 	watching = []
 	_fall_told = null
@@ -439,21 +434,12 @@ func set_open(open: bool) -> void:
 ## sent here.
 func enter_scene(name: String) -> void:
 	scene = name
-	_later.clear()  # (whose word came before this was here before)
 	# (nothing is said down a line that has closed: a scene that is freed as the game ends)
 	if (online()
 		and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED):
 		_said_scene.rpc(name, true)
 		say_style()
 	scenes_changed.emit()
-
-
-## Whether a machine came into this scene after this one had: what it has of the world as spells
-## have left it, it got from those who were here. A machine says whether it is just coming in, or
-## telling where it already is to one who has connected, and its words arrive in the order it sent
-## them.
-func came_later(peer: int) -> bool:
-	return _later.has(peer)
 
 
 ## The other machines in the same scene as this one.
@@ -465,8 +451,8 @@ func peers_here() -> Array[int]:
 	return out
 
 
-## True when a peer is in the same scene as this machine. The wizards' synchronizers use it as their
-## visibility filter (wizard_net.gd): nothing is sent to a machine that has not got this scene yet.
+## True when a peer is in the same scene as this machine: nothing is sent to a machine that has not
+## loaded this scene yet.
 func is_here(peer: int) -> bool:
 	return scene != "" and _scenes.get(peer, "") == scene
 
@@ -484,7 +470,7 @@ func send(node: Node, method: StringName, args: Array = []) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _said_scene(name: String, coming_in: bool) -> void:
+func _said_scene(name: String, _coming_in: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if is_host() and sender > 0 and not abuse.allow_rpc(sender, "scene", Time.get_ticks_msec()):
 		event_log.record("rate_limited", {"uuid": _uuid_of(sender), "rpc": "scene"})
@@ -492,10 +478,6 @@ func _said_scene(name: String, coming_in: bool) -> void:
 	if dedicated and sender != 1 and not _known_scene(name):
 		return
 	_scenes[sender] = name
-	if coming_in and name == scene and scene != "":
-		_later[sender] = true
-	else:
-		_later.erase(sender)
 	scenes_changed.emit()
 
 
@@ -893,7 +875,6 @@ func _kicked(reason: String) -> void:
 
 func _on_peer_disconnected(peer: int) -> void:
 	_scenes.erase(peer)
-	_later.erase(peer)
 	looks.forget(peer)
 	queues.erase(peer)
 	_gates.forget(peer)

@@ -2,22 +2,18 @@ class_name PlanBudget
 extends RefCounted
 
 ## How much thinking about ways (MovePlan.work) the AI wizards of one match may do in one physics
-## tick, all of them together. Each wizard used to have its
-## own allowance, so a crowd of thinkers in a busy world (the jungle, with eight wizards) planned at
-## once, and a slow tick was followed by catch-up ticks
-## that planned again (docs/handoff/30_jungle_lag.md). One shared allowance caps a tick, and the
-## wizards share it fairly: each asks for a share of what
+## tick, all of them together. Each wizard used to have its own allowance, so a crowd of thinkers in
+## a busy world planned at once, and a slow tick was followed by catch-up ticks that planned again.
+## One shared allowance caps a tick, and the wizards share it fairly: each asks for a share of what
 ## is left, and the share is the total split between the wizards who asked in the tick before, so no
-## one is starved for long. Counted, not timed, so
-## a match plays the same on a quick machine and a slow one. This is a cap on compute, not a weight
-## on any decision: a plan is only ever slower.
+## one is starved for long. Counted, not timed, so a match plays the same on a quick machine and a
+## slow one. This is a cap on compute, not a weight on any decision: a plan is only ever slower.
 ## The method is a shared per-update iteration budget for the path queue of a crowd (Recast/Detour's
-## dtPathQueue::update, see docs/handoff/30_jungle_lag.md).
+## dtPathQueue::update).
 
 # the whole match's thinking in one physics tick: half a single thinker's worth
 # (MoveDo.THOUGHT = 60). One full wizard's worth (60) still let planner + goals_pages spike past
-# 16 ms in a busy jungle (docs/handoff/30_jungle_lag.md); 30 caps a tick to at most one path
-# search or half a plan.
+# 16 ms in a busy jungle; 30 caps a tick to at most one path search or half a plan.
 const MATCH_TICK := 0.5 * MoveDo.THOUGHT
 
 var _per_tick: float          # the total this budget gives in one physics tick

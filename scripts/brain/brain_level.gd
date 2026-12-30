@@ -13,7 +13,7 @@ extends RefCounted
 ## a sample, not a ceiling, and no expert has had the practice yet): quicker to
 ## react, to draw and to type, truer of aim and a steadier hand, and a longer memory. What it may
 ## KNOW and DO stays a person's (docs/handoff/18_human_limits.md): only the numbers stretch.
-## Level 7 is about the wizard the game has had until now (skill 0.65; the first ladder showed that
+## Level 7 is about the wizard the game has had until now (skill 0.62; the first ladder showed that
 ## above skill 0.5 a level's skill barely changes who wins,
 ## so the levels below are spread over the part of the scale where it does).
 

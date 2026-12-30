@@ -91,8 +91,7 @@ func land() -> void:
 		if blow.meets(Touching.of(decoy), at):
 			Blows.land(decoy, damage, mob)
 	# The first stomp that catches a wizard sticks them in the ground; a stomp that catches them
-	# while they are stuck throws them far away and frees them. (Their own machine sees to it,
-	# wherever that is: see Blows.)
+	# while they are stuck throws them far away and frees them (see Blows).
 	for wizard: Wizard in tree.get_nodes_in_group("wizards"):
 		if not wizard.dead and blow.meets(Touching.of(wizard), at):
 			Blows.land(wizard, damage, mob, "Earth", Vector2(facing * 900.0, -220.0), STUCK)

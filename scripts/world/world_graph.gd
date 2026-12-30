@@ -367,8 +367,6 @@ static func _roll_air(rng: RandomNumberGenerator) -> int:
 	return PASSAGE_AIR[0] if roll < 0.3 else (PASSAGE_AIR[1] if roll < 0.75 else PASSAGE_AIR[2])
 
 
-## Records a tunnel if its way is clear: under the ground, past every other cave, and not through
-## another tunnel.
 ## Lays a tunnel with a landing partway down it where there is room for one, or else straight.
 func _lay(link: Dictionary, rng: RandomNumberGenerator) -> bool:
 	if not link.has("steps"):
@@ -411,6 +409,8 @@ static func _with_landing(line: PackedVector2Array,
 	return out
 
 
+## Records a tunnel if its way is clear: under the ground, past every other cave, and not through
+## another tunnel.
 func _lay_shape(link: Dictionary) -> bool:
 	if not _under_surface(link):
 		return false

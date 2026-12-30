@@ -2,9 +2,9 @@ class_name MovePlan
 extends RefCounted
 
 ## The cheapest way from one place to another, by foot and by whatever the wizard's spells do to a
-## body (docs/handoff/23_movement_planning.md, section 2C). One search, over places to
-## stand and places it would hang in the air for a moment. The price of everything is seconds: the
-## going, the drawing of a stroke, the stamina (the seconds it takes to come back).
+## body. One search, over places to stand and places it would hang in the air for a moment. The
+## price of everything is seconds: the going, the drawing of a stroke, the stamina (the seconds it
+## takes to come back).
 ## It reads what a spell does from the spell's own data (`Spell.effect_of`) and knows none by name;
 ## what it cannot use is not offered. It is worked on a little at a time (`work`).
 
@@ -58,9 +58,8 @@ var goal := Vector2i.ZERO
 var found := false
 var finished := false
 var places := 0                    # how many it has looked out from
-var flights := 0
 # how much work it has done (see work). A float: a flight's steps are fractions of a unit, which an
-# int drops (docs/handoff/30_jungle_lag.md)
+# int drops
 var effort := 0.0
 var most_places := 4000
 
@@ -242,16 +241,9 @@ func _dry_ride(here: PlanPlace, ride: Dictionary, dir: int, to: Vector2i, k: int
 	_come(here, to, null, leg, leg.seconds, float(ride["cost"]), here.buffs)
 
 
-## Whether there is a way on foot alone, over ground that costs nothing: then spells are only a
-## shortcut, and it does not look long for one.
-func on_foot() -> bool:
-	return _foot
-
-
 ## Goes on searching for so much work. Work is counted, not timed, so that a game comes out the same
-## on a quick machine and a slow one. Measured 2026-12-05 (headless,
-## docs/handoff/30_jungle_lag.md): about 40 to 47 units are a millisecond's, so a budget of 60 is
-## about a millisecond and a half. Flights are charged in the same units now.
+## on a quick machine and a slow one (about 40 to 47 units are a millisecond's, so a budget of 60
+## is about a millisecond and a half; flights are charged in the same units).
 ## True when it has done.
 func work(budget := 1 << 40) -> bool:
 	var until := effort + budget
@@ -670,7 +662,6 @@ func _fly(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float
 ## The flight itself: simulated a step at a time, and every step is work (see FLIGHT_STEP_EFFORT).
 func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float, spent: float,
 	may_cast: bool) -> void:
-	flights += 1
 	effort += 2
 	var began := body.time
 	var marks: Array[float] = []

@@ -2,12 +2,12 @@
 
     python tools/make_sounds.py <downloads dir>
 
-The downloads dir is the one tools/prepare_art.py uses, plus these CC0 packs unpacked into it:
+Unpack these CC0 packs into <downloads dir>:
     elec/      the Electricity Game Sound Pack (faxcorp)    opengameart.org/node/150369
     nox/       the NOX SOUND Essentials Series (Sample_A_Sound_Effect), for push
     firestaff/ Fire Staff Sound Effects (LEGIT Audio)       opengameart.org/content/fire-staff-sound-effects
 
-Each sound is a short mix of recordings and a little synthesis:
+Each sound is layered from recordings only (nothing synthesized):
     spark       a lightning strike: a recording of thunder from its first crack
     blink       a teleport zip: an electric crackle over a quick rush of air
     push        the shared whoosh of shots, blows and gusts: a bag dropped, a coat thrown (NOX) and a rush of air

@@ -5,7 +5,7 @@ extends RefCounted
 ## stands where a spell is to be cast, draws the stroke, leans when it should, and
 ## sees whether it came down where it meant to. When it did not, it thinks again from where it is.
 ## Nothing here knows one spell from another: a stroke is made from the spell's own
-## picture and how it is aimed (docs/handoff/23_movement_planning.md, section 2D).
+## picture and how it is aimed.
 
 # the most one wizard may think in a physics tick (MovePlan.work); what it gets is its share of the
 # match's PlanBudget
@@ -40,8 +40,6 @@ var braving := false           # it goes through something that harms it, and ha
 var chasing := false           # it goes after a rival it is fighting
 var fleeing := false           # it gets away from one
 var desperate := false         # it is getting out of harm it is in already: nothing is too dear
-var last_miss := ""            # why it last thought again, for the logs
-var told := false              # it says what it does, for a person looking into it
 # casts that took it somewhere other than it reckoned (PlanWays.cast_key): remembered for as long as
 # it lives, and past a fall
 var failed := {}
@@ -319,18 +317,9 @@ func _take_up(plan: MovePlan) -> void:
 	_stage = ""
 	_planner.in_hand = null
 	_planner.plans.clear()  # (what it was thought with has changed by the time it has been gone)
-	if told:
-		for leg in _legs:
-			if leg.kind == "fly" or leg == _legs[-1]:
-				print("      leg %s to %s%s %s %s" % [leg.kind, leg.to, " (hangs)" if leg.hangs else "",
-					leg.casts.map(func(c: Dictionary) -> String:
-					return "%s at %s when %.2f way %s far %.0f" % [c["spell"].spell_name, Vector2i(c["at"]),
-					c["when"], c["way"], c["far"]]), leg.holds])
 
 
-## Goes on with it, and notes how each stage of each leg came out (for tools/estimate_moves.py,
-## which works out from the record how long to wait for each and how
-## often each fails). The speed to go at.
+## Goes on with it, and notes how each stage of each leg came out. The speed to go at.
 func go(delta: float) -> float:
 	var leg := _legs[_at]
 	if _stage in ["", "settle"] and not _hanging_on() and _outpaced(leg):
@@ -630,7 +619,6 @@ func _draw(cast: Dictionary) -> bool:
 		MoveQueries.draw_time(brain, spell) - MoveQueries.chord(spell))
 	if not begun:
 		brain.hand.pending = {}
-	_tell("stroke %s%s" % [spell.spell_name, "" if begun else " REFUSED"])
 	return begun
 
 
@@ -693,7 +681,6 @@ func _wait_for_cast(leg: PlanLeg) -> float:
 		return _see_it_end(leg)
 	if wizard.casts_made > _made:
 		_casts = 1
-		_tell("cast")
 		_t = 0.0
 		_nearest = INF
 		_neared = 0.0
@@ -765,10 +752,7 @@ func _climb_hold(leg: PlanLeg, hold: Dictionary, delta: float) -> float:
 			or _hung > brain.reaction_time()):
 		wizard.pad.climb = false
 		_climbed = true
-		_tell("lets go")
 		return float(hold["dir"]) * _pace_for(leg)
-	if told and int(_t * 60.0) % 20 == 0:
-		_tell("climbing (%s)" % wizard.vine.hanging())
 	return 0.0
 
 
@@ -778,7 +762,6 @@ func _air_cast(leg: PlanLeg) -> Variant:
 		var cast := leg.casts[_casts]
 		if wizard.casts_made > _made and _waited < 0.0:
 			_casts += 1
-			_tell("cast in the air")
 			_waited = 0.0
 			if _casts == leg.casts.size() and leg.hangs:
 				return _done(leg)
@@ -791,7 +774,6 @@ func _air_cast(leg: PlanLeg) -> Variant:
 				_waited = -INF  # (a stroke is in hand: the next time the pen is down it has gone off, or not)
 	elif _casts < leg.casts.size() and _waited < 0.0 and wizard.casts_made > _made:
 		_casts += 1
-		_tell("cast in the air")
 		_waited = 0.0
 		if _casts == leg.casts.size() and leg.hangs:
 			return _done(leg)
@@ -846,12 +828,6 @@ func _done(leg: PlanLeg) -> float:
 	return 0.0
 
 
-func _tell(what: String) -> void:
-	if told:
-		print("      %s at %s, %.2f s in, %s px/s" % [what, Vector2i(wizard.global_position), _t,
-			Vector2i(wizard.velocity)])
-
-
 ## Whether a step has been waited on long enough (`BrainMoves.wait`). `expected` is how long it was
 ## thought to take, and it cannot see that it has failed
 ## sooner than it can answer anything. Each time it gives this step of this leg up is counted, for
@@ -870,9 +846,6 @@ func _over_wait(step: String, expected: float, waited: float) -> bool:
 ## take grows with each time (`BrainProgress.failed`).
 func _miss(why: String) -> float:
 	_missed = true
-	last_miss = why
-	if told:
-		print("      miss: %s" % why)
 	MatchRecorder.event(wizard, "astray", {"id": wizard.get_instance_id(), "why": why})
 	# (what failed is no longer trusted, in ways thought of before as much as in this one)
 	_planner.plans.clear()

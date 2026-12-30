@@ -13,8 +13,6 @@ extends Node
 
 signal changed(scene: Node)
 
-const MENU := "res://scenes/menu.tscn"
-
 ## The scene to show first when this node is made the game's own main scene. An AI tool that makes a
 ## host of its own leaves it empty.
 @export var first := ""

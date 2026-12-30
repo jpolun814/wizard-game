@@ -81,14 +81,6 @@ func _begin_encounter(camera: Camera2D) -> void:
 	_spawn_partner()
 
 
-## The level the partner plays at: the one the waiting room set, else the lowest.
-func set_level(new_level: int) -> void:
-	state.sparring_level = clampi(new_level, 1, BrainLevel.LEVELS)
-	state.level = state.sparring_level
-	if _partner != null and is_instance_valid(_partner):
-		_partner.brain.set_level(state.sparring_level)
-
-
 func _spawn_partner() -> void:
 	if _partner != null and is_instance_valid(_partner):
 		_partner.queue_free()  # (never two)

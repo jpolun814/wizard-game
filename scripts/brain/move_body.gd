@@ -4,7 +4,7 @@ extends RefCounted
 ## A wizard's body as the AI pictures it moving: where it is and how fast it goes, carried on a
 ## moment at a time by the laws the game moves the real one by (`Motion`), over ground it
 ## knows as tiles. Nothing here knows one spell from another: it is given their effects
-## (`Spell.effect_of`). docs/handoff/23_movement_planning.md, section 2B.
+## (`Spell.effect_of`).
 
 const STEP := 1.0 / 60.0
 const HALF := 11.0     # half the body's width

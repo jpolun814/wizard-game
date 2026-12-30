@@ -354,10 +354,8 @@ func _peers_changed() -> void:
 			_told_peers.erase(peer)
 
 
-## A wizard reads the bell it stands under: it bonds with that familiar (33_familiars.md). As for
-## a
-## page, the host decides: a person on another machine asks it, and the bond is made on every
-## machine.
+## A wizard reads the bell it stands under: it bonds with that familiar. As for a page, the host
+## decides: a person on another machine asks it, and the bond is made on every machine.
 func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 	if Net.online() and not Net.is_host():
 		return  # server reads Tab from InputRecord (WizardHand.read_underfoot)
@@ -707,8 +705,6 @@ func spawn_spell(spell: String, targeting: String, origin: Vector2, aim: float, 
 ## Eye. Every machine shows it.
 func eye_on(wizard: Wizard, on: bool) -> void:
 	show_eye(String(wizard.name), on)
-	if not Net.online():
-		Net.send(self, &"show_eye", [String(wizard.name), on])
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -741,9 +737,7 @@ func _on_player_damaged(_amount: int) -> void:
 	player.chant_box.cancel()
 
 
-## True when a point is on or just above solid ground, within one tile. Platforms count.
-## True when a point is on something a stone wall can grow out of: the ground, a platform, or
-## another stone wall.
+## True when a point is on something a stone wall can grow out of: the ground or another stone wall.
 func _is_ground_at(point: Vector2) -> bool:
 	var col := floori(point.x / TILE)
 	var row := floori(point.y / TILE)

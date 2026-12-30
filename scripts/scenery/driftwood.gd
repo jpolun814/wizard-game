@@ -1,8 +1,8 @@
 class_name Driftwood
 extends StaticBody2D
 
-## A piece of wreckage floating at the waterline of the ocean (chapter 20): a one-way platform. A
-## wizard swims up through it and stands on it, out of the
+## A piece of wreckage floating at the waterline of the ocean (`13_special_worlds.md`): a one-way
+## platform. A wizard swims up through it and stands on it, out of the
 ## water and breathing, and S drops them back through. It never sinks and cannot burn (it is wet).
 ## The picture bobs for looks only: the surface a wizard
 ## stands on stays where it is, so a landing is always the same and the wizards' plans of the way

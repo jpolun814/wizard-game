@@ -1,16 +1,14 @@
 # Codebase map
 
-Godot 4.7.2 and GDScript. The main scene is `scenes/menu.tscn`, the first screen (play alone, host, join), which leads to
-`scenes/lab.tscn`, the waiting room. Its portal opens `scenes/world.tscn`, a generated world. Two autoloads: `Sfx` (`scripts/core/sfx.gd`)
-and `Net` (`scripts/core/net.gd`, network play: see GitHub issue `#475`).
-`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `look_of_seat`, `rival_look`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
+Godot 4.7.2 and GDScript. The main scene is `scenes/main.tscn`, which loads `scenes/menu.tscn` (single-entry Play menu, connecting to a remote `--netserver` or falling back to a local loopback `--netserver` via `LocalServer`), leading to `scenes/lab.tscn` (the waiting room) and `scenes/world.tscn` (a generated world). Six autoloads: `Sfx` (`scripts/core/sfx.gd`), `Music` (`scripts/core/music.gd`), `Net` (`scripts/core/net.gd`, network play: see GitHub issue `#475`), `WandCursor` (`scripts/ui/wand_cursor.gd`), `LivingSkin` (`scripts/ui/living_skin.gd`), and `Warmup` (`scripts/core/warmup.gd`).
+`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `look_of_seat`, `rival_look`, and the looks people have said they chose (`chose`, `forget`).
 The viewport is 1280x720, with stretch mode `canvas_items`.
 
 ## Where the scripts live (`scripts/`)
 
-`core/` (autoloads, spell and page data, the match's records), `wizard/` (the body and its pieces), `brain/` (the AI wizards), `arena/` (the arena, worlds, rituals, casting, the waiting room, the tutorial, portals),
-`creatures/` (mobs and what they shoot), `scenery/` (living scenery and backdrops), `terrain/` (ground, pools, gates, bonfires, pages on the floor), `screens/` (menu, intro, library, spellbook and the other whole screens),
-`ui/` (hud, camera, cursor, tooltips), `fx/` (effects and art helpers), plus `gesture/`, `spells/` (the effects) and `world/` (generation). Shaders sit beside the script that uses them.
+`core/` (autoloads, spell and page data, networking, `LocalServer`, `PerfTimer`, match records), `wizard/` (the body and its pieces), `brain/` (the AI wizards), `arena/` (the arena, worlds, rituals, casting, waiting room, tutorial, sparring room, cauldron/portals),
+`creatures/` (mobs and what they shoot), `scenery/` (living scenery and backdrops), `terrain/` (ground, pools, pages and bells on the floor), `screens/` (menu, intro, library, spellbook and the other whole screens),
+`ui/` (hud, camera, cursor, tooltips, recorders), `fx/` (effects and art helpers), plus `gesture/`, `spells/` (the effects) and `world/` (generation). Shaders sit beside the script that uses them.
 
 **What a wizard is asked to do** reaches it only as one `InputRecord` a physics tick (`wizard/input_record.gd`): a person's keys, mouse and typing make it (`wizard/person_input.gd`), a brain fills it (`wizard.pad`, `wizard.pen`, `brain.chant`). The body reads `wizard.pad`; strokes are read by `Caster.read(record)`; chants go into `wizard.chant_box` (`wizard/chant_box.gd`), which `RitualInput` shows to the person. A brain never writes a wizard's fields. See GitHub issue `#475`.
 
@@ -65,7 +63,7 @@ never block each other.
   every signal, and hands the rest to pieces it holds: `arena.casting` (`Casting`, `scripts/arena/casting.gd`: a read stroke, one path for every wizard, what refuses a cast, what it
   costs, the misfire and the flourish), `arena.spawner` (`SpellSpawner`, `scripts/spells/spell_spawner.gd`: what each spell conjures and where it lands, from four tables of
   recipes, `CasterSpells`, `AimedSpells`, `PlacedSpells` and `ShapeSpells`, each recipe given a `SpellCast`; a spell with no recipe is the simple effect its resource names),
-  `arena.rituals` (`Rituals`, `scripts/arena/rituals.gd`: the chant box, what each chant does, the bonfire, the Rift, the Scrying Eye; where a Rift may lead in a world is `RiftPlaces`, `scripts/arena/rift_places.gd`) and `arena.insight` (`InsightTip`: the
+  `arena.rituals` (`Rituals`, `scripts/arena/rituals.gd`: the chant box, what each chant does, healing rituals, the Rift, the Scrying Eye; where a Rift may lead in a world is `RiftPlaces`, `scripts/arena/rift_places.gd`) and `arena.insight` (`InsightTip`: the
   hover tooltip). The arena itself keeps the rpc calls (`kindle`, `show_chant`, `show_eye`, `spawn_seen`), which must stay on the node. `_is_ground_at` decides where a
   Stone Wall may start: the ground, a platform, or another stone wall.
 - **`arena_gen.gd`:** chunk-based map generation and the `BIOMES` table (tiles, backdrop, props per level).
@@ -81,9 +79,7 @@ never block each other.
   `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardRescue` (getting a body back that cannot get out by itself, a fall out of the world included), `WizardShow` (how it looks: the parts, paint, the cast and punch
   animations, the shadow, `shifted()` for the bear and golem shapes), `WizardHand` (input, the hand a brain or person reads, the caster), and `WizardNet`
   (what another machine sees and is sent, the name a network wizard has, who drives it).
-  - **Animations** (`ANIMATIONS`): idle, run, jump, fall, cast (staff held up while drawing), release
-    (a thrust), hit, death.
-  - **Frames** come from `art/chars/wizard`.
+  - **Appearance & animations:** assembled from procedural parts (`PartsLook`, `PartFrames`, `PartsSprite`, `WizardPose`, `CastStyles`, `art/parts/`). See `20_making_wizard_parts.md`.
   - `mouth()` gives the Fire Breath origin.
 
 ### The waiting room
@@ -93,22 +89,16 @@ never block each other.
 
 ### Casting
 - **`gesture/caster.gd`:** hold buttons, record points, release, then `_end()`; draws the trail.
-  - `_end()` hands the stroke to `reader` (`StrokeReader`, `gesture/stroke_reader.gd`), which runs the $1 recognizer restricted to the held buttons' templates, asks every
-    shape detector the buttons allow (`_detect`), claims the first that finds its shape in the order they rule each other out (`_read_shapes`), and settles what is left
-    (`settle`: flicks, walls, a cross or a flame that is not one). The answer is a `StrokeReading` (gesture, score, `info`, the ring's split and centre).
+  - `_end()` hands the stroke to `reader` (`StrokeReader`, `gesture/stroke_reader.gd`), which runs the `$Q` recognizer (`QRecognizer`, accelerated by `addons/q_recognizer_cpp` when present) restricted to the held buttons' gestures (`GestureLibrary`), disambiguates V-shaped cones (`_is_v` -> `icicles`) and L-shaped flame walls (`_is_across_and_up` -> `flame_wall`), and measures placement geometry (`_measure`). The answer is a `StrokeReading` (`gesture`, `score`, `info`).
   - `_resolve` turns the reading into a cast: it emits `cast_resolved(spell, targeting, origin, aim, info)`, or `misfired`.
   - `cast_stroke(mask, points)` lets the AI wizards and the tests cast without a mouse.
-- **`gesture/stroke_shapes.gd`** (`StrokeShapes`) and **`stroke_measure.gd`** (`StrokeMeasure`): the detectors, all static and pure (points in, answer out): the named shapes (a ring
-  with a line, a V, a coil, a feather, a cloud, a cross...) and the plain measures (extent, centroid, turning, crossings, `to_world`).
-- **`gesture/gesture_templates.gd`:** the $1 templates, `ALIASES`, `preview_points(gesture)` (the spellbook
-  picture, which is also the stroke the wizard draws), and `preview_ground`.
-- **`gesture/unistroke_recognizer.gd`:** the $1 recognizer. `recognize(points, only)` limits it to the named
-  templates.
+- **`gesture/q_recognizer.gd`** (`QRecognizer`) and **`gesture/gesture_library.gd`** (`GestureLibrary`): `$Q` point-cloud recognizer and pre-baked template clouds (`data/gesture_clouds.bin`, baked from `data/gestures/` by `tools/bake_gestures.gd`).
+- **`gesture/stroke_measure.gd`** (`StrokeMeasure`) and **`gesture/gesture_templates.gd`** (`GestureTemplates`): stroke geometry helpers (`bounds`, `corner`, `to_world`), `preview_points(gesture)` (the spellbook picture), and `preview_ground`.
 - **`spell.gd` and `res://data/spells/*.tres`:** one `Spell` resource per fast spell (school, gesture, targeting, cost, draw, effect,
   damage line, the size that scales its cost, the effect script's path). Edit them in the inspector.
 - **`spell_data.gd`:** loads those resources into `SPELLS` (name -> `Spell`), plus `SCHOOL_COLORS`, `SCHOOL_BUTTONS` and `bindings()`.
 - **`status_effects.gd`:** the player's timed conditions, each a `Timer` node (`slow_time`, `haste_time`... are properties over it).
-- **`scenes/hud.tscn`, `ui/theme.tres`, `hud_bar.gd`, `edge_arrows.gd`:** the HUD is a scene on a project-wide Theme.
+- **`scenes/hud.tscn`, `ui/theme_gothic.tres` (from `ui/theme.tres`), `hud_bar.gd`, `edge_arrows.gd`:** the HUD is a scene on a project-wide gothic theme.
 - **`ritual_input.gd`:** the typed incantation box and `RITUALS`.
   - Accuracy uses edit distance.
   - An unfinished chant (a good match to the chant's start) fizzles harmlessly.
@@ -123,7 +113,7 @@ never block each other.
     `push_zone.gd`, `gust.gd`, `stone_wall.gd`, `spark_strike.gd`. The arena picks one in `_new_effect`.
   - Standalone effects: `fire_breath.gd`, `tornado.gd`, `ice_prison.gd`, `abyss.gd`, `mudslide.gd`,
     `boulder.gd` (Stonefall's rock), `lava_ball.gd` (a volcano's shots; the ashlands' `Eruption` throws them), `earthquake.gd`, `smoke_screen.gd`, `flare.gd`,
-    `frost_bridge.gd`, `geyser.gd`, `tsunami.gd`, `spore_puff.gd`, `eclipse.gd`, `hex.gd`, `decoy.gd`.
+    `frost_bridge.gd`, `geyser.gd`, `tide_surf.gd`, `spore_puff.gd`, `eclipse.gd`, `hex.gd`, `decoy.gd`.
   - **Plants** extend `flora_spell.gd` (`FloraSpell`), which gives them fire damage: `bramble.gd`, `liana.gd`,
     `flytrap.gd`, `lily_pads.gd`. Fire touching one (`SpellTargets.fire_touching`) burns it away.
   - **Ponds** (`scripts/terrain/pond.gd`): water or lava sunk in the ground, which Frost Bridge freezes and Lily Pads float on. Drawn behind the ground so only the hollow shows; a water pond puts out fire shots (`shots` + `fires`) that fall in. Its liquid really flows (`scripts/terrain/liquid_grid.gd`, chapter 12): a pit dug beside it fills from it. Piranhas, ice and the wizards' map of the ways follow it, and Geyser and Tide Surf lift, carry and spill real water (chapter 12).
@@ -151,13 +141,13 @@ never block each other.
   - Creature frames are built by `CharFrames`. The shader `mob.gdshader` adds a slight school tint, a 1 px
     school-coloured outline, the hit flash and the frozen look.
   - Every attack is telegraphed: a melee wind-up, a shooter's charge.
-- **`world.gd`** is being split the same way: `world_creatures.gd` (`WorldCreatures`, `world.creatures`: the roaming dead, knights and giant, and the host's sharing of them) and `world_scenery.gd` (`WorldScenery`, `world.scenery`: landmarks, the biome's living scenery one function per biome, the sea, the clouds, the jungle thickets; it holds the gale, the squall, the sea plan and the timed nodes). `world_pages.gd` (`WorldPages`, `world.pages`: where the pages lie, the clusters by the spawns, the sky's rising pages, a fallen wizard's book). `match_end.gd` (`MatchEnd`, `world.match_end`: falling out and watching, winning, the stats, the epilogue). `world_stages.gd` (`WorldStages`, `world.stages`: the portal's warning, pull and collapse into the next world). The `@rpc` methods stay on `World` as stubs that call these.
-- **Between machines, in every arena:** `reveal_net.gd` (`RevealNet`, `arena.reveal`: what the server tells a person of rivals), `thing_net.gd` (`ThingNet`, `arena.things`: what becomes of the things spells leave in the world), and in the waiting room `room_care.gd` (`RoomCare`: a wizard there never runs out and gets up again). See GitHub issue `#475`.
-- **`wizard_brain.gd`:** the AI wizards (see `06_enemies_and_ai.md`); `sky_brain.gd` in the sky.
-  How it decides is in `25_ai_decisions.md`; each part is a `RefCounted` given the brain and its wizard.
-  Knows: `eyes.gd` (`Eyes`), `brain_sight.gd` (where rivals were seen, decoys), `brain_notice.gd` (the things it has set eyes on, and what harms as remembered), `brain_explore.gd` (where it has looked; frontier exploration), `brain_belief.gd` (what it believes of each rival), `brain_danger.gd`, `brain_ground.gd`, `brain_picture.gd` (the shared store), `brain_priors.gd` and `brain_moves.gd` (figures from recorded matches).
-  Scores: `brain_attack.gd`, `brain_threat.gd`, `brain_self.gd`, `brain_stamina.gd`, `brain_hands.gd` (everything the hands can do), `brain_places.gd` (everywhere the feet can make for), `brain_goals.gd` (errands).
-  Carries out: `brain_hand.gd` and `brain_strokes.gd` (strokes), `brain_aim.gd` (from where a cast leaves to the point it is meant for: way, distance, fall), `brain_chant.gd`, `brain_travel.gd`, `move_do.gd`, `move_plan.gd`, `move_map.gd`, `move_body.gd` (ways made by spells), `brain_ways.gd` (the ways it has found to pages and places to look at, and "not paid for yet" told apart from "no way"), `plan_budget.gd` (the thinking about ways that one match's wizards share each physics tick; held by `MatchState.plan_budget`, chapter 30). `brain_level.gd` is the nine levels; `sky_places.gd` and `sky_goals.gd` serve the sky.
+- **`world.gd`** delegates to focused helpers: `world_creatures.gd` (`WorldCreatures`, `world.creatures`: the roaming dead, knights and giant, and the host's sharing of them), `world_scenery.gd` (`WorldScenery`, `world.scenery`: landmarks, the biome's living scenery one function per biome, the sea, the clouds, the jungle thickets; it holds the gale, the squall, the sea plan and the timed nodes), `world_pages.gd` (`WorldPages`, `world.pages`: where the pages lie, the clusters by the spawns, the sky's rising pages, a fallen wizard's book), `match_end.gd` (`MatchEnd`, `world.match_end`: falling out and watching, winning, the stats, the epilogue), and `world_stages.gd` (`WorldStages`, `world.stages`: the portal's warning, pull and collapse into the next world). The `@rpc` methods stay on `World` as stubs that call these.
+- **Between machines, in every arena:** `reveal_net.gd` (`RevealNet`, `arena.reveal`: what the server tells a person of rivals), `thing_net.gd` (`ThingNet`, `arena.things`: what becomes of the things spells leave in the world), `standing_casts.gd` (`StandingCasts`), `start_hold.gd` (`StartHold`), and in the waiting room `room_care.gd` (`RoomCare`: a wizard there never runs out and gets up again) and `sparring.gd` (`Sparring`: the sparring room door and arena). See GitHub issue `#475`.
+- **`wizard_brain.gd`:** the AI wizards (see `06_enemies_and_ai.md` and `25_ai_decisions.md`); `sky_brain.gd` in the sky.
+  Each part is a `RefCounted` given the brain and its wizard.
+  Knows: `eyes.gd` (`Eyes`), `brain_sight.gd`, `brain_notice.gd`, `brain_explore.gd`, `brain_belief.gd`, `creature_belief.gd`, `brain_danger.gd`, `brain_ground.gd`, `brain_picture.gd`, `brain_priors.gd`, `brain_moves.gd`, `brain_reads.gd`, `brain_slips.gd`, `brain_trails.gd`.
+  Scores: `brain_attack.gd`, `brain_throw.gd`, `brain_threat.gd`, `brain_self.gd`, `brain_stamina.gd`, `brain_worth.gd`, `brain_sacrifice.gd`, `brain_hands.gd`, `brain_places.gd`, `brain_goals.gd`, `brain_breath.gd`, `brain_progress.gd`, `brain_leads.gd`, `brain_held.gd`.
+  Carries out: `brain_hand.gd`, `brain_shapes.gd`, `brain_strokes.gd`, `brain_aim.gd`, `brain_chant.gd`, `brain_travel.gd`, `slow_turn.gd`, `move_do.gd`, `move_planner.gd`, `move_plan.gd`, `move_map.gd`, `move_body.gd`, `brain_ways.gd`, `plan_budget.gd` (held by `MatchState.plan_budget`). `brain_level.gd` is the nine levels; `sky_places.gd` and `sky_goals.gd` serve the sky.
 - **Other pieces:** `enemy_bolt.gd` (a turret's or sentinel's shot, reflectable), `hazard.gd` (burning ground where a volcano's lava lands).
 
 ### Visuals
@@ -170,24 +160,22 @@ never block each other.
 - **`pixel_art.gd`:** **generated**; frame sizes and body boxes. Don't edit it by hand.
 - **`fx.gd`:** Kenney soft particles (sparks, smoke, glows). Allowed as accents on top of pixel art.
 - **Small helpers:** `shatter.gd` (pixel shards), `float_text.gd` (damage numbers), `game_camera.gd` (screen
-  shake), `bonfire.gd`, `portal.gd`.
-- **`hud.gd`:** the stamina bar, title, banner, portal arrow, pause and game-over screens. Uses the pixel
-  fonts Jersey 15 and Olde Tome.
+  shake), `portal.gd`, `cauldron.gd` (spell-sacrifice brewing cauldron).
+- **`hud.gd`:** the stamina bar, title, banner, portal arrow, pause and game-over screens. Uses the bitmap pixel fonts `fonts/aetheric.fnt` (`Lettering.FACE`) and `fonts/grimoire_sans.fnt`.
 - **`spellbook.gd`:** the pixel book (`art/ui/book.png`, 8 frames of 475 x 400, drawn by `tools/make_book_art.py` at `Spellbook.DETAIL` (2.5) times the detail of the layout units every place measures the book in; frames 0 closed, 1-2 swinging open, 3 open, 4-7 a leaf turning, `Spellbook.turn_frames`), `MouseIcon` and `StrokePreview` drawn on the book's
   pixel grid, and the pages.
-- **Other UI:** `minimap.gd`, `debug_panel.gd`.
+- **Other UI & telemetry:** `minimap.gd`, `debug_panel.gd`, `match_recorder.gd`, `perf_recorder.gd` (`K` toggles FPS overlay, `L` marks a lag hitch; read with `python tools/read_perf.py`).
 
 ### Sound
-- **`sfx.gd`:** `Sfx.play(name, at=null, volume_db, pitch_spread)`. Files named `name_1`, `name_2` and so on are
-  random variants of `name`. The `VOLUME` table balances loudness.
+- **`sfx.gd`:** `Sfx.cue(owner, event, at=null, volume_db, pitch_spread)` using `data/sounds.json` and `data/sound_levels.json` (voices use `Sfx.speak` + `Sfx.VOLUME`). See `05_audio.md`.
 - **`music.gd`** (autoload `Music`): `Music.play_for(place)` crossfades to that place's track (`TRACKS`, files in `music/`), on the Music bus. See `05_audio.md`, "Music".
 
 ## Tools (`tools/`)
-- **`prepare_gothic_art.py`:** builds the backdrops that still come from the GothicVania packs. See its docstring for the folders it expects.
-- **`prepare_art.py`:** Kenney particles and most sounds.
-- **`make_sounds.py`:** the layered spark, blink, push and fire_breath sounds.
-- **`itch_download.py`:** fetches free itch.io pages.
-- **`audio_profile.py`:** describes sounds in numbers.
+- **`test.py` and `test_static.py`:** GUT test suite runner and static repo checks.
+- **`ai_trial.py`, `ai_ladder.py`, `ai_follows_facts.py`, `replay_match.py`, `read_match.py`, `read_perf.py`:** AI trials, match log readers, and performance reports.
+- **`wizard_parts/rebuild_all.py` and `make_*.py` / `prepare_*.py`:** procedural pixel-art and UI skin generators.
+- **`bake_gestures.gd`, `measure_read.gd`, `ai_tools/measure_drift.gd`:** `$Q` gesture baking and AI stroke-reading/drift tables.
+- **`make_sounds.py`, `make_nox_sounds.py`, `make_voices.py`, `level_sounds.py`, `audio_profile.py`, `sound_search.py`:** sound cutting, leveling, and analysis.
 
 ## World, match and pages
 
@@ -199,13 +187,15 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - **World generation:** `scripts/world/`. `world_graph.gd` (halls, tunnels), `world_builder.gd` (carves the halls and tunnels; `build` is `_plan_halls`, `_carve_halls`, `_raise_castles`), `castle_builder.gd` (`CastleBuilder`: one castle, its walls, floors, stairwells and windows), `make` builds a whole world and throws away one that is not `sound`), `surface_gen.gd` (the surface: one biome to a world; `BIOMES` lists them), `tile_grid.gd` (one byte per tile), `rock_world.gd` and `contour.gd` (chunked drawing and collision), `incantation.gd` (the seed words).
 - **Walking:** `walkways.gd` (where a wizard can stand, and the moves between), `world_nav.gd` (path finder over those), `wizard_route.gd` (follows a path), `wizard_brain.gd` (what the AI wizard goes for, when it fights, what it casts).
 - **Pages:** `pages.gd` (deals the starting pages and lays the rest), `ledger.gd` (one wizard's pages), `page_pickup.gd` (a page on the map).
-- **Terrain pieces:** `rock_wall.gd`, `spike_bed.gd`, `gas_bank.gd`, `piranhas.gd`, `sentinel.gd`, `rope_ladder.gd` (the jungle's vines now; the castle has stairs), `jungle_tree.gd`, `canopy_bridge.gd`, `critter_flock.gd`, `mist_bank.gd`, `light_shaft.gd`, `squall.gd`, `avalanche.gd`, `ice_sheet.gd`, `lava_surge.gd`, `ember_rain.gd`, `crypt.gd`, `cave_life.gd`, `falling_rock.gd` (the biomes' living scenery: see `WorldScenery.raise_biome_life`), `mountain_gale.gd` and `snow_cloud.gd` (the snowy peaks' wind and drifting clouds), `wand_cursor.gd` (autoload: the mouse cursor is a CC-BY wand whose jewel takes the colour of the school being cast; it points as an ordinary cursor does on the first screen and while the game is paused; `Back` buttons have their own theme look in `ui/theme.tres`), `swing_stair.gd` (`SwingStair`: every stair of the castle is one: thirteen planks of brick in three stairwells, one in each room of the castle (shafts cut through the floors; only the middle room's goes down to the cellar), each hinged at a landing and swinging among landings on other floors after a stay that is a different length each time (the first is far more varied, so the stairs of a world do not set off together), swinging slowly and heavily, as stone does (no bounce), with an uneven underside; a one-way platform that carries whoever stands on it; its pose follows the seed and its own clock, so every machine agrees; the wizards' route waits at a landing until one joins it, then rides it; it has no sign or rune on it (the owner found a star senseless); see `WizardRoute._ride` and `CastleBuilder.WELL_WIDTH`; the castle's old fixed stairs are gone), `mountain_ridges.gd` (the peaks' second range: ridges standing behind the ground, their flanks climbing in runs of different steepness with treads between and a broken crest, as the ground in front is, one-way slopes like the castle's stairs, S on top drops to the ground; a Sinkhole drawn on a ridge's top sinks the ridge (`dig`, `top_at`, `holds`); the AI does not use them), `library.gd` and `library_screen.gd` (what this machine remembers of the matches played on it, with a button on the first screen: a shelf of cards a row for each school, face down until found, a star on a page that has won a match, and a plate at the top that counts them under the same star), `credits.gd` (the names and license notices, shown as the Library's Credits tome), `tutorial.gd` (the tutorial room, a `Lab` with a page for each school).
+- **Terrain pieces:** `rock_wall.gd`, `spike_bed.gd`, `gas_bank.gd`, `piranhas.gd`, `sentinel.gd`, `rope_ladder.gd` (the jungle's vines now; the castle has stairs), `jungle_tree.gd`, `canopy_bridge.gd`, `critter_flock.gd`, `mist_bank.gd`, `squall.gd`, `avalanche.gd`, `ice_sheet.gd`, `lava_surge.gd`, `ember_rain.gd`, `crypt.gd`, `cave_life.gd`, `falling_rock.gd` (the biomes' living scenery: see `WorldScenery.raise_biome_life`), `mountain_gale.gd` and `snow_cloud.gd` (the snowy peaks' wind and drifting clouds), `wand_cursor.gd` (autoload: the mouse cursor is a CC-BY wand whose jewel takes the colour of the school being cast; it points as an ordinary cursor does on the first screen and while the game is paused; `Back` buttons have their own theme look in `ui/theme.tres`), `swing_stair.gd` (`SwingStair`: every stair of the castle is one: thirteen planks of brick in three stairwells, one in each room of the castle (shafts cut through the floors; only the middle room's goes down to the cellar), each hinged at a landing and swinging among landings on other floors after a stay that is a different length each time (the first is far more varied, so the stairs of a world do not set off together), swinging slowly and heavily, as stone does (no bounce), with an uneven underside; a one-way platform that carries whoever stands on it; its pose follows the seed and its own clock, so every machine agrees; the wizards' route waits at a landing until one joins it, then rides it; it has no sign or rune on it (the owner found a star senseless); see `WizardRoute._ride` and `CastleBuilder.WELL_WIDTH`; the castle's old fixed stairs are gone), `mountain_ridges.gd` (the peaks' second range: ridges standing behind the ground, their flanks climbing in runs of different steepness with treads between and a broken crest, as the ground in front is, one-way slopes like the castle's stairs, S on top drops to the ground; a Sinkhole drawn on a ridge's top sinks the ridge (`dig`, `top_at`, `holds`); the AI does not use them), `library.gd` and `library_screen.gd` (what this machine remembers of the matches played on it, with a button on the first screen: a shelf of cards a row for each school, face down until found, a star on a page that has won a match, and a plate at the top that counts them under the same star), `credits.gd` (the names and license notices, shown as the Library's Credits tome), `tutorial.gd` (the tutorial room, a `Lab` with a page for each school).
 - **Other:** `intro.gd` (the cut-scene), `weather.gd`.
 
-## Tests (`tests/` (removed 2026-12-18))
-- **Two folders:** `checks/` holds every pass-or-fail check (the test suite (removed 2026-12-18) runs them) and `tools/` the simulations, the performance runs and the measuring scripts.
-- **`test_gestures.gd`:** every spellbook picture, at three sizes, shaky and mirrored, plus rotated cones.
-- **`showcase.gd` / `showcase.tscn`:** scripted scenes that save screenshots. The testing chapter went with the suite (removed 2026-12-18).
+## Tests (`tests/`, run via `python tools/test.py` and `python tools/test_static.py`)
+- **`tests/audit/`:** static/data invariant checks (no `Lab` or physics waits).
+- **`tests/unit/`:** fast pure-logic GUT tests (gestures, spell levels, brain reads, laws/states, spellbook cap, etc.).
+- **`tests/scene/`:** live world/spell/AI scene tests.
+- **`tests/net/` and `tests/soak/`:** multi-client ENet and soak checks.
+- **`tests/support/`:** shared test fixtures and stand-ins.
 
 
 ## Added with the later spells
@@ -220,8 +210,8 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 ## Added 2026-11-06
 - `scripts/core/warmup.gd` (an autoload, `Warmup`): at start-up it loads the pictures and sounds that spells use on other threads (`ResourceLoader.load_threaded_request`), then the spell scripts one a frame on the main thread (never together: a script compiled while its pictures were being read on another core once failed to preload one). Without it the first cast of each spell stalled a frame or several.
 - `Mob.shared`: a skeleton the world keeps in step across the network (a roamer or a crypt guard); only these tell the other machines when they fall.
-- Group `canopy`: the ledges of a jungle great tree; sky spells (Spark, Boulder) pass through them (`tests/checks/canopy_check.tscn` (removed 2026-12-18)).
-- `GameSettings.rival_skill()`: only the skill (0.65) an AI wizard has before it is given a level; there is no setting for it (the waiting room's wall sets the level).
+- Group `canopy`: the ledges of a jungle great tree; sky spells (Spark, Boulder) pass through them.
+- `GameSettings.rival_skill()`: only the skill (0.65) an AI wizard has before it is given a level; there is no setting for it (the waiting room's level chant sets the level).
 - `Pages.RANGED`: the attacks that reach across a distance; each wizard is dealt one as the starting attack.
 
 - `shadow_self.gd` (`ShadowSelf`, issue #110): Shadow Cast's black shadow. A `Wizard` left out of the group `"wizards"`, one per wizard, never freed while the world stands (ended is `dead` and hidden). `Casting.by` tells it each spell and `Casting.copy` casts it 30 ticks later. `MatchStats.owner_of` credits its blows to the caster; `Interest.tells` always says yes for it. `slam.gd` (`Slam`): the toss, each machine moving the bodies it drives.
@@ -244,7 +234,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - `wizard.gd`: `swim_time`/`swim()`, `flying`/`fly_box`, `WizardMotion.fly(w, delta)` (the flight itself), constants `SWIM_*`, `FLY_*`. `arena.gd`: `flies()`, `fly_box()`, `_new_brain()` (World overrides them). `arena_gen.gd`: `air_rows` (the minimap's rows in the sky).
 - `surface_gen.gd`: the `ocean` and `sky` biomes (`_sea_islands`, `_sea_of`, `_build_sky`, `SEA_*`, `SKY_*`); `match_state.gd` `LATER_BIOMES` deals them in after the first world.
 
-- **The AI level wall (2026-11-15):** `scripts/brain/brain_level.gd` (the nine levels; `BrainLevel.match_level` is set by the waiting room and read by `World.new_brain`), `scripts/arena/level_wall.gd` + `level_crystal.gd` (nine crystals in the waiting room that only a person's shot lights; `Projectile._on_hit` calls `struck`), `Lab` (the wider room, the sparring partner that sleeps unless the player is in its section, the network match's level from the players' ratings). The old Easy/Normal/Hard Settings row was removed (2026-11-15). Check: `level_wall_check`. Results of the levels: `docs/ai_levels.md`.
+- **AI levels:** `scripts/brain/brain_level.gd` (the nine levels; `BrainLevel.match_level` is set in the waiting room via `RitualInput.LEVEL_WORDS` at `Lab.LEVEL_COL` and read by `World.new_brain`). The sparring room (`scripts/arena/sparring.gd`, `hall.gd`) lets the player fight at that level.
 
 | `Elements`, `Damage`, `Substances` (`scripts/spells/`) | the laws of the world (water and fire, wind, Barrier, kinds of blow, what clings to any body): see handoff 03, "The world has laws" |
 
@@ -257,9 +247,8 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - Level mark: `scripts/screens/spellbook.gd` `_level_mark`; art `tools/wizard_parts/level_arrow.py` -> `art/ui/level_arrow.png`.
 - Debug panel levels row: `scripts/ui/debug_panel.gd` `_levels_row`, `set_level`.
 - Brain reads: `brain_attack.gd` (`harm_to`, `states_worth`, `level`), `brain_goals.gd` (`_kit_blow`, `_level_gain`), `plan_spells.gd` (`learn`, `dear_of`), `brain_hands.gd` (`_price`), `wizard_brain.gd` (`ready_to_cast`).
-- Tests: `tests/scene/level_mark_test.gd` (removed 2026-12-18), `tests/unit/level_lines_test.gd` (removed 2026-12-18), `tests/unit/spell_levels_test.gd` (removed 2026-12-18), `tests/unit/brain_levels_test.gd` (removed 2026-12-18), `tests/scene/debug_levels_panel_test.gd` (removed 2026-12-18), `tests/scene/spell_levels_cast_test.gd` (removed 2026-12-18), `tests/scene/levels_pickup_test.gd` (removed 2026-12-18), `tests/scene/page_copies_world_test.gd` (removed 2026-12-18), `tests/scene/open_copies_spacing_test.gd` (removed 2026-12-18), `tests/unit/page_copies_test.gd` (removed 2026-12-18), `tests/scene/veil_rows_test.gd` (removed 2026-12-18). Tools: `tests/tools/copies_diag` (removed 2026-12-18), `turret_probe`, `level_mark_shots`, `blizzard_level_shot`, `level_words_dump`.
 
-## Familiars (2026-12-13, docs/handoff/33_familiars.md and 33b)
+## Familiars
 - `ledger.gd`: `familiar` (the school bonded, or ""), `set_familiar`, `FAMILIAR_LEVELS` (+3 on known spells of that school).
 - `pages.gd`: `FAMILIAR_ODDS` (a sealed draw leans to the reader's school 40% of the time), `_bell_names` (one bell per school, plus one, in the plan).
 - `world_pages.gd`: sealed pages (`PagePickup.sealed`) are drawn from bags when read (`draw`, `choose`); `drop` lays a fallen wizard's bell (`lay_bell`).
@@ -268,4 +257,3 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - `wizard/familiar.gd` (`Familiar`): the body that follows its wizard (or a decoy); `keep_all` makes it each frame; it is in group `familiars` and `lights` for the three that glow.
 - The brain: bells are sighted in `brain_explore.gd` and scored as a bond in `brain_goals.gd` (`_bond_value`) and `sky_goals.gd`.
 - Tutorial: Row C, the corpse candle's bell (`Tutorial.ROW_C_BELL`).
-- Tests: `tests/unit/ledger_familiar_test.gd` (removed 2026-12-18), `tests/unit/page_draw_test.gd` (removed 2026-12-18), `tests/scene/page_draw_world_test.gd` (removed 2026-12-18), `tests/scene/familiar_follow_test.gd` (removed 2026-12-18), `tests/scene/familiar_bottle_test.gd` (removed 2026-12-18), `tests/scene/veil_row_c_test.gd` (removed 2026-12-18).

@@ -34,7 +34,7 @@ const BUS := &"Music"
 
 ## Whether the music plays at all. Off while it is not ready (owner, 2026-11-20): the tracks and
 ## this script stay, but nothing is heard and builds leave the tracks out
-## (`export_presets.cfg`). Which track goes where is written down in docs/music_plan.md. A tool
+## (`export_presets.cfg`). A tool
 ## that needs the music turns it on for itself.
 var in_the_game := false
 var place := ""  # where the music is for now

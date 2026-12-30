@@ -4,7 +4,6 @@ extends Control
 ## Compact HUD strip showing every spell and chant the player currently holds.
 ## Reuses MouseIcon for school button combos and GestureTemplates.preview_points in the school's
 ## color for drawn spells; chants show their name. Wraps cleanly onto additional rows when full.
-## Supports layouts "A", "B", and "C" so the owner can compare placement screenshots.
 
 const GRID_COLS := 4
 const H_GAP := 10.0
@@ -38,7 +37,6 @@ const CHANT_SHORT := {
 
 var player: Wizard
 var stamina_bar: HudBar
-var placement := "A"
 var _last_version := -1
 var _last_ledger_id := -1
 
@@ -71,8 +69,8 @@ func _ready() -> void:
 	_cap_line.color = Color("#b88f72", 0.55)
 	_cap_line.size = Vector2(ROW_W, 2.0)
 	add_child(_cap_line)
-	get_viewport().size_changed.connect(func() -> void: apply_layout(placement))
-	apply_layout(placement)
+	get_viewport().size_changed.connect(apply_layout)
+	apply_layout()
 
 
 func _process(delta: float) -> void:
@@ -114,57 +112,14 @@ func _animate_overload(over: int) -> void:
 		box.position = _over_base[i] + jitter
 
 
-## Positions the spell strip (and StaminaBar for layout B).
-## "A": StaminaBar top-left, strip directly underneath.
-## "B": StaminaBar bottom-center, strip beside it wrapping upward.
-## "C": StaminaBar top-left, strip along bottom-center full width.
-func apply_layout(mode: String) -> void:
-	placement = mode
-	var view := get_viewport().get_visible_rect().size
-	if view.x < 10.0:
-		view = Vector2(1280.0, 720.0)
-	match mode:
-		"A":
-			_place_stamina(20.0, 18.0, ROW_W)
-			position = Vector2(20.0, 68.0)
-			size = Vector2(ROW_W, 260.0)
-			_flow.position = Vector2(0.0, 22.0)
-			_flow.size = Vector2(ROW_W, 238.0)
-			_count_label.position = Vector2(0.0, 0.0)
-		"B":
-			var bar_w := 300.0
-			var strip_w := minf(view.x - bar_w - 60.0, 820.0)
-			var total_w := bar_w + 16.0 + strip_w
-			var start_x := (view.x - total_w) * 0.5
-			_place_stamina(start_x, view.y - 56.0, bar_w)
-			position = Vector2(start_x + bar_w + 16.0, view.y - 160.0)
-			size = Vector2(strip_w, 148.0)
-			_flow.position = Vector2(0.0, 22.0)
-			_flow.size = Vector2(strip_w, 126.0)
-			_count_label.position = Vector2(0.0, 0.0)
-		_:
-			_place_stamina(20.0, 18.0, 380.0)
-			var strip_w := maxf(320.0, view.x - 160.0)
-			position = Vector2((view.x - strip_w) * 0.5, view.y - 126.0)
-			size = Vector2(strip_w, 114.0)
-			_flow.position = Vector2(0.0, 22.0)
-			_flow.size = Vector2(strip_w, 92.0)
-			_count_label.position = Vector2(strip_w * 0.5 - 32.0, 0.0)
-	_anchor_bottom_up()
-
-
-func _anchor_bottom_up() -> void:
-	if placement == "A" or _flow == null:
-		return
-	var need_h := _flow.get_combined_minimum_size().y
-	var view := get_viewport().get_visible_rect().size
-	if view.y < 10.0:
-		view = Vector2(1280.0, 720.0)
-	var bottom_y := view.y - 14.0
-	_flow.size.y = maxf(CHIP_H, need_h)
-	_flow.position.y = size.y - _flow.size.y
-	position.y = bottom_y - size.y
-	_count_label.position.y = maxf(0.0, _flow.position.y - 22.0)
+## Positions the stamina bar at top-left and the spell strip directly underneath.
+func apply_layout() -> void:
+	_place_stamina(20.0, 18.0, ROW_W)
+	position = Vector2(20.0, 68.0)
+	size = Vector2(ROW_W, 260.0)
+	_flow.position = Vector2(0.0, 22.0)
+	_flow.size = Vector2(ROW_W, 238.0)
+	_count_label.position = Vector2(0.0, 0.0)
 
 
 func _place_stamina(x: float, y: float, w: float) -> void:
@@ -202,7 +157,6 @@ func _rebuild(ledger: Ledger) -> void:
 			items.append(_chant_chip(page.trim_prefix("chant:")))
 	for i in items.size():
 		_flow.add_child(items[i])
-	_anchor_bottom_up()
 	# Record resting grid coordinates after layout so excess boxes can rattle cleanly in place.
 	call_deferred(&"_capture_over_boxes", over)
 

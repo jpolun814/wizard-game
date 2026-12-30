@@ -63,12 +63,6 @@ func burning_in(box: Rect2) -> Array[Rect2]:
 	return brain.notice.burns_in(box)
 
 
-## True while it stands in water with piranhas in it: it gets out by the nearest bank, hopping the
-## edge when it must.
-func bitten() -> bool:
-	return in_shoal(wizard.global_position + Vector2(0.0, -6.0)) or in_shoal(wizard.center())
-
-
 func in_danger(point: Vector2) -> bool:
 	for node in brain.notice.bearing_on(&"danger"):
 		if _takes_me(node, point) and not _harmless(node):

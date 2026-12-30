@@ -3,9 +3,7 @@ extends RefCounted
 
 ## The pages of the game: a few spells to start each wizard with (see deal), and a page for each of
 ## the rest lying somewhere on the map.
-## What a wizard holds is their Ledger. A page is a spell's name, or "chant:" and a chant's id (the
-## Mark and the Return share one page,
-## the Mark's).
+## What a wizard holds is their Ledger. A page is a spell's name, or "chant:" and a chant's id.
 ##
 ## Where they lie: three lie in the open near the start, the rest spread through the world.
 
@@ -70,19 +68,17 @@ const FAMILIAR_ODDS := 0.5
 const STACK_EVERY := 10.0
 # added to the match's seed for the copies' own dice (drawn after the uniques)
 const COPY_SEED := 12289
-## Which pages a world is likely to lay (owner, 2026-11-21): a page's weight in the draw for that
-## world. A key is a spell's name, a chant's page ("chant:id") or
-## "school:" and a school; the spell's own entry beats its school's, and a page with none weighs 1.
-## The Deep is dark, so light is found there; the others lean
-## gently to the school that fits the place. Weight is a lean and not a promise: the draw is still
-## chance, and a page may lie in any world.
-## Worlds with no water in them (a pond or a flood gate): a spell that works on water has nothing to
-## work on there.
 ## The schools a familiar can come from (the ids SpellData uses).
 const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
+## Worlds with no water in them: a spell that works on water has nothing to work on there.
 const DRY := ["graveyard", "mountains", "ashlands", "portals", "sky"]
 const NEEDS_CEILING := ["Icicles"]
 const NEEDS_WATER :=["Lily Pads"]  # (Frost Bridge freezes ground too, so it is needed nowhere)
+## Which pages a world is likely to lay (owner, 2026-11-21): a page's weight in the draw for that
+## world. A key is a spell's name, a chant's page ("chant:id") or "school:" and a school; the
+## spell's own entry beats its school's, and a page with none weighs 1. The Deep is dark, so light
+## is found there; the others lean gently to the school that fits the place. Weight is a lean and
+## not a promise: the draw is still chance, and a page may lie in any world.
 const LEAN := {
 	"underground": {"Flare": 6.0, "Glowcap": 6.0, "Moonbeam": 6.0, "Dancing Lights": 6.0,
 		"chant:darkvision": 6.0, "Fire Breath": 3.0, "Ignite": 3.0, "Firewall": 3.0,
@@ -288,8 +284,7 @@ static func every() -> Array[String]:
 
 
 ## The closest to any page or bell that a thing may lie, in tiles. A copy keeps CaveSpots.GAP off
-## them all, and one with no such place is dropped: copies that don't fit a world are dropped, with
-## no crowding (owner; docs/handoff/32_charging_and_levels.md). A unique page or a bell is never
+## them all, and one with no such place is dropped (no crowding). A unique page or a bell is never
 ## dropped, so in a world too full it may lie as close as the pages of a cluster do. Uniques and
 ## bells take their places first, so a copy never costs one its room. Every way of laying asks here
 ## but the castles', whose fixed places (CASTLE_SPOTS) are all farther apart than CaveSpots.GAP.
@@ -339,7 +334,7 @@ static func plan(
 			placed.append({"page": rest.pop_back(), "room": 0, "castle": spot, "castle_x": castle_at})
 	var caves := graph.rooms.any(func(room: Dictionary) -> bool: return not room.has("surface"))
 	# The bells of the familiars come before the copies, so a copy is the one dropped for lack of a
-	# spot, never a bell (33_familiars.md). They are laid by the same rule as the copies.
+	# spot, never a bell. They are laid by the same rule as the copies.
 	var lays: Array[String] = _bell_names(rng)
 	lays.append_array(copies)
 	# a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest

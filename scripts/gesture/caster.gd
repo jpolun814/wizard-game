@@ -144,7 +144,6 @@ func _update_emitter() -> void:
 		_emitter.color_ramp = Fx.fade_ramp(_stroke_color)
 
 
-## The color of the school that a button combination casts; white if it casts nothing.
 ## True while a stroke is being drawn.
 func is_drawing() -> bool:
 	return _active_mask != 0
@@ -160,6 +159,7 @@ func drawing_color() -> Color:
 	return _school_color(_active_mask)
 
 
+## The color of the school that a button combination casts; white if it casts nothing.
 func _school_color(mask: int) -> Color:
 	for school in SpellData.SCHOOL_BUTTONS:
 		if SpellData.SCHOOL_BUTTONS[school] == mask:
@@ -475,15 +475,6 @@ func _draw() -> void:
 		draw_set_transform(_stroke[_stroke.size() - 1])
 		Fx.draw_orb(self, 4.0, _stroke_color, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
-
-
-## Whether a stroke of this shape, read with these options, comes out as that spell: nothing is
-## cast.
-static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2Array,
-	spell_name: String, least: float) -> bool:
-	var reading := by.read(relative, Vector2.ZERO, options)
-	var entry = options.get(reading.gesture)
-	return entry != null and reading.score >= least and entry.spell == spell_name
 
 
 ## Casts a stroke that was not drawn with the mouse (a spell's own, for Fight or

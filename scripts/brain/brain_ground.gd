@@ -20,7 +20,7 @@ func jump_rise() -> float:
 
 
 ## A line along the ground or up a wall, as far as the screen shows it and no farther: a person sees
-## the ground only where it is on the screen (docs/handoff/28_server_bot_audit.md, R50 to R54, R93).
+## the ground only where it is on the screen (#475).
 ## The hit as the physics gives it, or an empty one when nothing solid is seen along it. The line
 ## starts at `from` (moved to the screen's edge when it lies beyond) and ends at `to` or where the
 ## screen ends.

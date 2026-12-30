@@ -1,8 +1,8 @@
 class_name SkyCloud
 extends Node2D
 
-## A cloud of the sky world (chapter 19). The wizards fall, so the clouds go up past them: where one
-## is at a world age is worked out from its home, its rate of rise
+## A cloud of the sky world (`13_special_worlds.md`). The wizards fall, so the clouds go up past
+## them: where one is at a world age is worked out from its home, its rate of rise
 ## and that age alone (`seconds`, told every frame by the world), so every machine of a match has
 ## the same clouds in the same places, and a cloud that has gone
 ## off the top comes round again at the bottom.

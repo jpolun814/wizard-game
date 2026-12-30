@@ -8,9 +8,8 @@ extends RefCounted
 ## for the kind, for the next of the kind it meets. Before it has seen any creature of a kind
 ## hurt, it takes it to be as tough as creatures usually are in recorded play (`creature_hp` in
 ## `BrainPriors`, from `tools/estimate_priors.py`). Nothing is read from `Mob.hp` beyond the
-## bar's fullness (docs/handoff/28_server_bot_audit.md, R24 and R66).
+## bar's fullness (#475).
 
-var _brain: WizardBrain
 var _wizard: Wizard
 var _watched := {}   # creature instance id -> true when its blows are being counted
 # creature instance id -> how full its bar was when last seen, if no blow has gone unseen since
@@ -18,8 +17,7 @@ var _bar := {}
 var _kind_hp := {}   # kind -> what it takes a creature of the kind to be worth
 
 
-func _init(owner: WizardBrain, body: Wizard) -> void:
-	_brain = owner
+func _init(body: Wizard) -> void:
 	_wizard = body
 
 

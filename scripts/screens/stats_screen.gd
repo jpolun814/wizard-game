@@ -8,8 +8,6 @@ extends Control
 ## the casting, the wizards felled, the tally and what they cast most. Everything comes from data.
 ## It is an interface: it speaks to the person, not as the world.
 
-signal dismissed
-
 const TEXT := Color("#f0e6d0")
 const DIM := Color("#a89cc0")
 const BRASS := Color("#c9a45a")
@@ -124,7 +122,6 @@ func _process(delta: float) -> void:
 
 func _close() -> void:
 	visible = false
-	dismissed.emit()
 
 
 ## Turns to another page, round the end and back.
@@ -245,7 +242,6 @@ func _page_end() -> void:
 	var heading := "Victory" if placement == 1 else "Eliminated"
 	f.draw_string(HEAD, Vector2(left, _center.y - 20.0), heading, HORIZONTAL_ALIGNMENT_CENTER, width,
 		66, KILLS if placement == 1 else TAKEN)
-	# (Olde Tome has no numbers)
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 44.0), "#%d of %d" % [placement, field],
 		HORIZONTAL_ALIGNMENT_CENTER, width, 54, TEXT)
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 88.0),

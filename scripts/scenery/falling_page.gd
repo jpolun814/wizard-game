@@ -1,8 +1,8 @@
 class_name FallingPage
 extends PagePickup
 
-## A page of the sky world (chapter 19), which has no ground to lie on: it falls, slower than the
-## wizards, so among them it rises. Where it is at a world age is
+## A page of the sky world (`13_special_worlds.md`), which has no ground to lie on: it falls,
+## slower than the wizards, so among them it rises. Where it is at a world age is
 ## worked out from its home, its rate and that age alone (`seconds`, told every frame by the world),
 ## so every machine of a match sees it in the same place. One
 ## that rises out of the top of the sky comes back in at the bottom (owner, 2026-11-12), as the

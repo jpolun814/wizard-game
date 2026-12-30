@@ -2,11 +2,9 @@
 
 A Godot 4.7.2 / GDScript last-wizard-standing duel built by one owner over many sessions. Eight identical wizards (you and seven AI, or friends over a network with AI in empty seats) race through four shrinking generated worlds for spellbook pages and fight. You cast by drawing shapes with the mouse buttons (fast spells) or typing pseudo-Latin chants (rituals). Dark gothic pixel art; the owner's words: "sick as hell", "not a fan of the cartoony style".
 
-The previous 678-line version of this file is archived in `docs/archive/28_claude_md_archive_2026-12-04.md` (the full spell tables, healing rules, wording-rule history, biome lists). Look there only if a chapter below does not answer. **Do not read `docs/archive/` unless the owner asks** (finished plans and old copies, kept only so nothing is lost). `docs/original_vision.md` is the first design document: intent only; trust code and this file.
-
 ## Standing orders from the owner (they override anything older)
 
-1. **Every AI decision weighs everything (2026-11-30).** Before touching `scripts/brain/`, read the last section of `docs/handoff/17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and say which step of the plan you are doing. One shared picture of every source of information, one score for every possible action, the best one taken. No new hand-set weight, wait, threshold or veto; no decision that skips the picture; no arbitrary fighting styles. If a job conflicts with the plan, tell the owner.
+1. **Every AI decision weighs everything (2026-11-30).** Before touching `scripts/brain/`, read `docs/handoff/25_ai_decisions.md` (including its "Everything a decision should weigh" list) and `docs/handoff/18_human_limits.md`. One shared picture of every source of information, one score for every possible action, the best one taken. No new hand-set weight, wait, threshold or veto; no decision that skips the picture; no arbitrary fighting styles. If a job conflicts with this, tell the owner.
 2. **Standard practice only (2026-11-28).** For art, formats, tools, pipelines, architecture, algorithms, testing, networking: use the engine's own method first, then the industry's. Research before building and give the owner links. Never build anything custom. If nothing standard fits, stop and say what you searched.
 3. **Player-facing words matter most.** Read `docs/handoff/01_feedback_log.md` and the wording rules below before writing any text a player can read.
 4. **Causes, not symptoms.** For a class of problem ("flaky", "keeps happening") sweep the whole codebase for the pattern first and fix the class together. Never hide a problem by loosening a bar or adding a wait. Say how long a long job will take and report every ~15 minutes.
@@ -30,14 +28,9 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | GitHub `#475` (`gh issue view 475`) | touch multiplayer, networking, anything a second machine must see, or the authoritative dedicated server (replaces retired chapters 11, 28, 29, 29b) |
 | `12_liquids.md` | touch water or lava |
 | `13_special_worlds.md` | touch portal fields, ocean or sky |
-| `16_open_work.md` | pick the next job (open bugs: GitHub issues, `gh issue list`) |
-| `17_redesign_plan.md` (its last section), `18_human_limits.md`, `23_movement_planning.md` (only sections 27 and 27a; the rest is design history that code comments point into), `25_ai_decisions.md` (to measure a change: `python tools/ai_trial.py`, read its header) | touch the AI (`scripts/brain/`) |
-| `19_character_creator.md` (its top, "As built", first), `20_making_wizard_parts.md` (the recipe you need, not the whole file) | touch how a wizard looks or moves; make wizard art |
-| `21_spell_numbers.md`, `24_spell_terms.md` | add a spell or change how the AI judges one |
-| `27_performance_tracking.md` | performance tracking (built 2026-12-04; read-only record) |
-| `32_charging_and_levels.md` | touch spell charging, spell levels or duplicate pages (levels built and complete 2026-12-18; charging not built: why the loop felt flat, from the owner's logs) |
-| `33_familiars.md`, `33b_familiars_build.md` | familiars and pages decided at pickup (built; see `scripts/wizard/familiar.gd` and `scripts/terrain/familiar_bell.gd`) |
-| `30_jungle_lag.md` | fix the jungle lag (diagnosed; see issue #467 for current perf work) |
+| GitHub issues (`gh issue list`) | pick the next job or check open bugs and plans |
+| `18_human_limits.md`, `25_ai_decisions.md` (to measure a change: `python tools/ai_trial.py`, read its header) | touch the AI (`scripts/brain/`) |
+| `20_making_wizard_parts.md` (the recipe you need, not the whole file) | touch how a wizard looks or moves; make wizard art |
 
 ## Run and look
 
@@ -60,7 +53,7 @@ A/D move, W/Space jump, S drop through platform. Mouse buttons pick the school: 
 
 ## Player-facing words (current rules)
 
-Applies to spell lines, pages, tooltips, banners, prompts. History of how these were reached is in the archive and `01_feedback_log.md`.
+Applies to spell lines, pages, tooltips, banners, prompts. History of how these were reached is in `01_feedback_log.md`.
 - **A spell page** has: one short plain description a person would say; a damage line from the spell's data ("14 dmg/sec" or "30 dmg"; healing shows "+55 max stamina"); a cost line ("30 stamina", "30 max stamina" for Necromancy). The two stat lines sit at the foot, damage first (`Spell.damage_line`, `cost_line`, `heal_line`).
 - **Description style:** say what the spell does in ONE plain sentence; put in a figure only where it defines the spell. No edge cases, counters, how-tos, stroke descriptions, interface talk. The player finds those by playing.
 - **Test every line:** would someone say it aloud to a friend? Prefer phrasal verbs (light **up**, slow **down**, wash **away**). "Into" for what something becomes, "to" for direction. A line need not start with a verb.
@@ -77,9 +70,9 @@ Applies to spell lines, pages, tooltips, banners, prompts. History of how these 
 2. **Never build a spell the owner has not approved as an idea.** Propose first (the thing, school, gesture, why it is not like an existing spell, the line next to the nearest confirmed one). Names are words people already say. No near-duplicates. New spells go to the smallest school (goal 12 each); light is not one school's job.
 3. **The world has laws; spells only make things.** Water puts out fire from any source, oil lengthens any fire, lightning shocks the wet, force shatters ice. Written once in `Elements`, `Damage`, `Substances`; they act on what a thing IS (groups, wet/burning/oiled), never on which spell made it. Never `if node is Fireball` or `if school == "Fire"` in an interaction. Nothing in the brain names a spell: spell facts live in spell data (`Spell.strikes`, `helps`, `drawn`, `BodyStates.TABLE`) and the AI reads them.
 4. **No code-drawn pictures** for world objects. Real pixel art from free sources, credited in `art/CREDITS.md` (CC0, CC-BY or any free licence; tell the owner before using share-alike or non-commercial). You may draw pixel art only as a Python script in `tools/` writing a PNG into `art/` (`tools/wizard_parts/`), original not a redraw, drawn at the size shown. Say which you drew. **Never make sounds** or AI-generated music; find free ones (NOX SOUND Essentials, CC0, first). If nothing free fits, ask.
-5. **One pixel size:** 1 art pixel = 1 world pixel, camera zoom 1.5, nearest filter, whole-number scales only, 16 px tiles composed 2x2. Exception: a spell may grow smoothly with its power (owner, 2026-12-13; `32_charging_and_levels.md`).
+5. **One pixel size:** 1 art pixel = 1 world pixel, camera zoom 1.5, nearest filter, whole-number scales only, 16 px tiles composed 2x2. Exception: a spell may grow smoothly with its power (owner, 2026-12-13).
 6. **Don't make things solid or harmful unless the real analogue would be** (Firewall is passable, Barrier touches only projectiles, Black Hole does no damage, Stonefall hits everyone under it, the caster included).
-7. **Consistency within a role** (all melee enemies are skeletons; schools are shown by outline and tint, not by creature).
+7. **Consistency within a role** (all melee enemies are skeletons; schools are shown by outline and tint, not by creature; exception: familiars each have their own creature).
 8. **Everything left to chance comes from the world's seed.** Nothing in `scripts/` calls `randf()`, `randi()`, `pick_random()` or `shuffle()`; use `Dice` (its top says which).
 9. **Don't change what they didn't ask about.** Fix the named things, check nothing broke, report briefly. When the owner reverses one rule, make the smallest change that does it.
 10. **No floating or one-way platforms;** map pieces stand on ground or hang from rock. When unsure, ask the owner one clear question rather than guessing big. Exception (owner, 2026-12-14): the waiting room and spell lab (`scripts/arena/lab.gd`) have a raised stone shelf that holds the familiar bells; no other floating platform is allowed.

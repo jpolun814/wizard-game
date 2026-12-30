@@ -5,7 +5,7 @@ extends Node
 ## (#350). A thing a spell makes stands for a latecomer if its script says so: `standing()` names
 ## what of it has changed since it was made, and `show_standing(state)`, where it has one, shows it
 ## as that says. Each machine keeps the casts of such things. When it hears that someone has come in
-## it tells them the casts it drives, and how their things are now (`_is_mine_to_tell`). There the
+## it tells them the casts it drives, and how their things are now. There the
 ## recipe is run again, quietly and with nothing written down or paid, and each thing is set as it
 ## is here. It is a child of the arena, so its messages find the same place everywhere.
 ##

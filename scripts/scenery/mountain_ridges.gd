@@ -44,8 +44,8 @@ var snow: Texture2D
 var snow_lip: Texture2D
 # the height (y) above which the ground is snow, as the ground in front has it
 var snow_line := INF
-# each a PackedVector2Array of four points in the world: where it leaves the ground, the two ends of
-# its top, and where it returns
+# each a PackedVector2Array of world points running from left foot across the broken crest to right
+# foot
 var ridges: Array = []
 
 

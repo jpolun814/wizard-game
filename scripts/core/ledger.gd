@@ -2,16 +2,14 @@ class_name Ledger
 extends RefCounted
 
 ## What one wizard has in their spellbook: the pages they hold. A spell or chant can only be cast
-## once its page is here. In the waiting
-## room the ledger is everything: every page is known. A page is a spell's name, or "chant:" and a
-## chant's id (the Mark and the Return
-## share one page, the Mark's).
+## once its page is here. In the waiting room the ledger is everything: every page is known. A page
+## is a spell's name, or "chant:" and a chant's id.
 
 ## The chants that are said once: the gift stays, through every world of the match.
 const LASTING := ["minimap", "insight", "double_jump", "haste", "darkvision"]
 
 
-## How many levels a familiar adds to each known spell of its school (33_familiars.md: +3).
+## How many levels a familiar adds to each known spell of its school.
 const FAMILIAR_LEVELS := 3
 
 ## How many unique spells a wizard can hold before the book begins to shake their view and hand.

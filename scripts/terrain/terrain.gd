@@ -5,10 +5,7 @@ extends Node2D
 ## biome's earth with a grass lip; stone is drawn as blocks of stone (see `_draw_stone_cell`).
 ## The art is pixel art at the same size as the characters.
 ## Collision is built from long strips, one per run of solid cells in a row, so characters slide
-## along the ground
-## without catching on the seams between tiles. Platforms are one-way: you jump up through them and
-## land on top, and
-## S drops you back through. They are drawn as wooden walkways so they never look like solid ground.
+## along the ground without catching on the seams between tiles.
 ##
 ## It is not a TileMapLayer on purpose: a TileMapLayer makes one collision box per tile, and a
 ## character walking across the seams between them catches on
@@ -28,12 +25,11 @@ const GRASS_BAND := 24.0  # how deep the grass along the top of the ground is, i
 const EDGE_STEP := 8.0
 const HALL_CHUNK := 40  # columns of a castle's inside painted as one piece
 
-## True for a generated world. Its rock is drawn and made solid by following the edges of the tiles
-## smoothly (see
-## _build_contour), so a staircase of tiles is a slope, rather than the arena's one smooth surface
-## over a row of heights.
 # the shape of the world it is the ground of (the scene's own: handed over before `build`)
 var gen: ArenaGen
+## True for a generated world. Its rock is drawn and made solid by following the edges of the tiles
+## smoothly (see _build_contour), so a staircase of tiles is a slope, rather than the arena's one
+## smooth surface over a row of heights.
 var tiled := false
 # the traced outlines of the open air, in world pixels; pools are drawn only inside them
 var air_loops: Array = []
@@ -313,8 +309,6 @@ func _build_contour() -> void:
 		_rock_world.dug.connect(bricks.cut)  # a pit dug in the castle takes the brick away with the stone
 
 
-## Digs a pit into the open ground at a point (see RockWorld.dig). False when this ground cannot be
-## dug.
 ## How deep a pit is at a place across it, as a share of its depth: `u` is 0 at its left side and 1
 ## at its right. A pit with no profile has steep
 ## walls and a flat floor; one with a profile (see Sinkhole.fit) is the shape of what was
@@ -410,8 +404,6 @@ func air_in(area: Rect2) -> Array:
 	return _rock_world.air_in(area) if tiled and _rock_world != null else []
 
 
-## True where a point is inside the ground (or stone), whatever the ground is made of. Liquid asks
-## this to know where it can flow.
 ## True where a pit has been dug (its box, not only its hole): there the tiles no longer say what is
 ## ground, and `solid_at` must be asked.
 func is_dug(point: Vector2) -> bool:
@@ -447,6 +439,8 @@ func _tiled_solid_at(point: Vector2) -> bool:
 	return state == 1
 
 
+## True where a point is inside the ground (or stone), whatever the ground is made of. Liquid asks
+## this to know where it can flow.
 func solid_at(point: Vector2) -> bool:
 	if tiled:
 		return _tiled_solid_at(point)

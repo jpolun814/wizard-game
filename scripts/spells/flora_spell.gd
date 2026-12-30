@@ -7,7 +7,6 @@ extends Node2D
 
 const BURN_SECONDS := 1.4
 
-var burn_seconds := BURN_SECONDS  # a bigger plant takes longer to burn down
 var _burning := 0.0  # counts up from zero once the plant is on fire
 var _gone := false   # it has burned away
 var _burn_box := Rect2()  # where it took light
@@ -36,7 +35,7 @@ func _burn(delta: float, box: Rect2) -> void:
 			_ignite(box)
 		return
 	_burning += delta
-	if _burning >= burn_seconds:
+	if _burning >= BURN_SECONDS:
 		_gone = true
 		Fx.smoke(get_parent(), box.get_center(), Color(0.2, 0.2, 0.2, 0.5), 6, 24.0, 40.0)
 		_burned_down()

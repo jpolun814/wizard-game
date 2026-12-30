@@ -84,7 +84,6 @@ var route := WizardRoute.new()
 # what it is traveling to: "page", "foe", "portal", "exit", "explore", or "" for nothing
 var goal := ""
 var wise_to_mirages := false      # it has watched a mirage fade, and now sees the waver of the rest
-var stuck_at: Array[String] = []  # where it has been held up, for a report
 # seconds it stands still while a chant is typed or a way over water grows
 var settle := 0.0
 # what the thinking about ways may take each physics tick, shared with the match's other wizards
@@ -132,7 +131,7 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	notice = BrainNotice.new(self, body)
 	ground = BrainGround.new(self, body)
 	belief = BrainBelief.new(self, body)
-	creatures = CreatureBelief.new(self, body)
+	creatures = CreatureBelief.new(body)
 	picture = BrainPicture.new(self, body)
 	trails = BrainTrails.new(self, body)
 	attack = AttackModel.new(self, body)

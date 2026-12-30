@@ -14,10 +14,10 @@ const HEIGHT := 34.0  # how high the thorns stand, which is how high you have to
 const SPACING := 26.0
 const SPRITES := ["bramble_1", "bramble_2", "bramble_3"]
 
-# the drawn line, in world points; set before the thicket enters the tree
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var damage: float = DAMAGE  # grown with the level in _ready
 var owed := {}  # per body, the fraction of a footfall still owed (see WholeHits)
+# the drawn line, in world points; set before the thicket enters the tree
 var line := PackedVector2Array()
 # for a thicket the world grows: the ground it stands on, a point every SPACING, so nothing is
 # looked up
@@ -176,7 +176,7 @@ func peril_box() -> Rect2:
 
 ## Seconds it takes to go, once what undoes it has got to it.
 func goes_in() -> float:
-	return burn_seconds
+	return BURN_SECONDS
 
 
 func undone_by() -> Array:

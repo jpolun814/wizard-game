@@ -25,7 +25,6 @@ var _backing: AnimatedSprite2D
 func _ready() -> void:
 	super()
 	collision_mask = 6  # the player and the foes
-	_ring.modulate = ring_color(tint)
 	# brighter, and over a dark copy of itself (below), so that it is not see-through
 	_ring.modulate = ring_color(tint) * 1.35
 	_backing = AnimatedSprite2D.new()
@@ -71,13 +70,13 @@ func _process(_delta: float) -> void:
 	PerfTimer.end(&"portals")
 
 
-## True once it has begun to close, so nobody is sent to come out of it.
 ## What an AI wizard that sees it keeps of it (`Sighting`): where it hangs, and whether it was
 ## closing.
 func sight_facts() -> Dictionary:
 	return {"closing": _closing, "lift": lift}
 
 
+## True once it has begun to close, so nobody is sent to come out of it.
 func is_closing() -> bool:
 	return _closing
 

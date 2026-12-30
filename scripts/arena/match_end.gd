@@ -34,7 +34,6 @@ func on_player_died() -> void:
 		# other machines
 		return
 	PerfRecorder.finish(world)
-	# (in a network match the person's play is sent to the machine that keeps the game)
 	MatchRecorder.finish(world)
 	_record_match(world.living().size() + 1)
 	_show_stats()
@@ -166,8 +165,7 @@ func decide(winner := "") -> void:
 func told_decided(winner: String) -> void:
 	if winner != String(world.player.name) or won:
 		return
-	# (among friends this machine drives its own person, who may have fallen before the word came:
-	# the host's word stands)
+	# (a local prediction may have shown a fall right before the server's word came: server wins)
 	if world.player.dead:
 		_take_back_the_fall()
 	_win()

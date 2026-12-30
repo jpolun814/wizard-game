@@ -26,7 +26,6 @@ var wizard: Wizard
 var fallen := {}
 
 
-var _out_at := -1000
 var _out := 0.0  # the side it is getting out of harm by: one, till it is out
 
 
@@ -197,8 +196,6 @@ func _follow_route(delta: float) -> float:
 		brain.goals.progress.way_ended(brain.route.goal())
 	note_leap(steer)
 	if steer["replan"]:
-		brain.stuck_at.append("%s %s" % [str(brain.tile_of(wizard.global_position)),
-			brain.route.status()])
 		_stuck_on_goal()
 	if brain.route.waiting_for_stair and _take_another_way():
 		return 0.0
@@ -258,7 +255,6 @@ func _out_of_harm_step() -> Variant:
 		if _out == 0.0:
 			_out = _out_of_harm()
 		if _out != 0.0:
-			_out_at = Engine.get_physics_frames()
 			if wizard.is_on_wall() and wizard.is_on_floor():
 				wizard.pad.jump()
 			return _out * brain.flat_out()

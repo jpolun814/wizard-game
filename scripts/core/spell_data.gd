@@ -70,7 +70,6 @@ static func _load_spells() -> Dictionary:
 	return out
 
 
-## mouse button -> gesture -> {spell, targeting}, built from spells for quick lookup.
 ## The buttons of the school whose color a trail has: a person reads the school of a stroke from the
 ## color it is drawn in.
 static func buttons_of_color(color: Color) -> int:
@@ -80,6 +79,7 @@ static func buttons_of_color(color: Color) -> int:
 	return 0
 
 
+## mouse button -> gesture -> {spell, targeting}, built from spells for quick lookup.
 static func bindings() -> Dictionary:
 	var out := {}
 	for spell_name in spells:

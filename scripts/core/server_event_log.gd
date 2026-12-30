@@ -30,11 +30,6 @@ func path() -> String:
 	return _path
 
 
-## True while the event log is open and writable.
-func is_open() -> bool:
-	return _file != null
-
-
 ## Writes one structured JSONL event line and flushes it so crashes never drop recent events.
 func record(kind: String, fields := {}) -> void:
 	if _file == null:

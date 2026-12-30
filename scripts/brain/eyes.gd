@@ -15,8 +15,7 @@ extends RefCounted
 ## spell can reach is
 ## another matter, and the brain asks that of the ground itself). The same view drags a stroke being
 ## drawn, as the camera drags a
-## person's: the hand draws on the screen, and the screen moves with the wizard (see
-## Wizard.start_drawing).
+## person's: the hand draws on the screen, and the screen moves with the wizard (see `Caster.read`).
 ##
 ## The view follows the wizard exactly as Godot's Camera2D does with position smoothing (the wizard
 ## scene's camera:
@@ -79,8 +78,8 @@ func shake(amount: float) -> void:
 	_trauma = minf(_trauma + amount, 1.0)
 
 
-## How far this screen is moving now, in pixels: what a stroke drawn on it is nudged by, as
-## GameCamera.shake_px is for a person. Includes spellbook overload wobble when over SOFT_CAP.
+## How far this screen is moving now, in pixels: what a stroke drawn on it is nudged by.
+## Includes spellbook overload wobble when over SOFT_CAP.
 func shake_px() -> float:
 	var trauma_px := _trauma * _trauma * GameCamera.MAX_OFFSET * GameCamera.gain(wizard.get_tree())
 	var overload := SpellbookCap.overload_px(wizard.ledger) if wizard != null else 0.0

@@ -12,7 +12,6 @@ extends RefCounted
 var brain: WizardBrain
 var wizard: Wizard
 var scores := {}        # name -> score, as last weighed (what the drills and the recorder read)
-var worths := {}        # name -> what it was worth before its price
 var chose := ""         # the last spell or chant begun
 var _stroke_cache := {} # [name, way, errand] -> cached _stroke_cost for one weigh() pass
 
@@ -47,7 +46,6 @@ func weigh() -> Array[Dictionary]:
 	brain.threat.refresh()
 	var out: Array[Dictionary] = []
 	scores = {}
-	worths = {}
 	_stroke_cache.clear()
 	if WizardShow.shifted(wizard):
 		_shape_blows(out)
@@ -129,7 +127,6 @@ func _add(out: Array[Dictionary], option: Dictionary) -> void:
 	var name: String = option["name"]
 	if not scores.has(name) or option["score"] > scores[name]:
 		scores[name] = option["score"]
-		worths[name] = option.get("worth", 0.0)
 
 
 ## The harm a second its best attack can do, from the rival it can do the most to.

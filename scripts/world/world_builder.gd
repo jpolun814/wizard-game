@@ -7,16 +7,12 @@ extends RefCounted
 ## A hall is a cave chamber: a domed ceiling over a floor that rolls in hills and valleys, with now
 ## and then a plateau, a
 ## basin holding a lake, a pool of lava or nothing, and rock formations to climb. The first hall is
-## the surface: open sky over
-## rolling ground, with a ruined castle on it. A tunnel joins two halls on a slope a walker can
-## climb (at most 45 degrees),
-## with wiggles and wider chambers along the way; steep ones lead down from the surface. There is
-## nothing floating: everything
-## stands on the ground or hangs from rock.
-## The tiles are blocky, but the terrain turns their edges into smooth slopes (see Terrain), and a
-## flood fill (see
-## `reachable`) confirms every hall can be reached on foot. Nothing here uses randomness except the
-## rng it is given.
+## the surface: open sky over rolling ground. A tunnel joins two halls on a slope a walker can
+## climb (at most 45 degrees), with wiggles and wider chambers along the way; steep ones lead down
+## from the surface. There is nothing floating: everything stands on the ground or hangs from rock.
+## The tiles are blocky, but the terrain turns their edges into smooth slopes (see Terrain), and
+## `sound` confirms every hall can be reached on foot. Nothing here uses randomness except the rng
+## it is given.
 
 # rows between the steps of a rock formation, so a jump from a slope still reaches
 const FORMATION_STEP := 2
@@ -599,26 +595,6 @@ static func _marker(profile: Dictionary, plan: Dictionary) -> Vector2i:
 		if best < 0 or absi(c - room["cx"]) < absi(best - room["cx"]):
 			best = c
 	return Vector2i(best, room["cy"] - 1)
-
-
-## True when a cell does not stop a body: it is air.
-static func passable(cells: TileGrid, cell: Vector2i) -> bool:
-	return not cells.has(cell)
-
-
-static func clear(cells: TileGrid, c: int, r: int) -> bool:
-	for k in HEADROOM:
-		if not passable(cells, Vector2i(c, r - k)):
-			return false
-	return true
-
-
-static func supported(cells: TileGrid, c: int, r: int) -> bool:
-	return cells.has(Vector2i(c, r + 1))
-
-
-static func standing(cells: TileGrid, c: int, r: int, hazards := {}) -> bool:
-	return clear(cells, c, r) and supported(cells, c, r) and not hazards.has(Vector2i(c, r))
 
 
 ## The world as a wizard finds its way about it: {"cells": a TileGrid with the boughs as rock,

@@ -149,8 +149,7 @@ func _make_hitbox(picture: Rect2) -> void:
 
 
 ## The light a page or a familiar's bell gives off, and the motes of its color that drift up off
-## it. Shared by both (33b step
-## 4); a bell asks for less `energy`, so its school's color does not burn to white.
+## it. A bell asks for less `energy`, so its school's color does not burn to white.
 static func glow_of(owner_node: Node2D, glow: Color, height: float, energy := 0.9) -> void:
 	var light := PointLight2D.new()  # and lights the dark round it, in the school's color
 	light.name = "GlowLight"

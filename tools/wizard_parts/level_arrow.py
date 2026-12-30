@@ -1,5 +1,5 @@
-"""The level mark on a spellbook page: a small up arrow, shown from level 2 up (docs/handoff/32b_levels_build.md step 7;
-the owner changed the wax seal to this arrow on 2026-12-13). An original picture drawn here in code: one flat light green,
+"""The level mark on a spellbook page: a small up arrow, shown from level 2 up
+(the owner changed the wax seal to this arrow on 2026-12-13). An original picture drawn here in code: one flat light green,
 a narrow head over a short, thin shaft. The level number is written in the head by the game (a Label, dark green, 16 px),
 not in this picture. The arrow is 13 x 19 pixels, the mouse icon's height and grain: the book shows it at `Spellbook.CELL`
 screen pixels a pixel, as it shows the mouse. Run it from anywhere:

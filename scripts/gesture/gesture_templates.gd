@@ -33,7 +33,7 @@ const ALIASES := {"shield_0": "shield", "shield_0r": "shield", "shield_1": "shie
 static var _cached_templates: Dictionary = {}
 
 
-## Templates for the $1 recognizer (built once and cached; callers treat them as read-only).
+## Templates for the $Q recognizer (built once and cached; callers treat them as read-only).
 static func recognizer_templates() -> Dictionary:
 	if not _cached_templates.is_empty():
 		return _cached_templates
@@ -134,8 +134,6 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 			out = PackedVector2Array([Vector2(0, -50), Vector2(0, 50)])
 		"circle", "circle_cw":
 			out = _ring(false)
-		"circle_ccw":
-			out = _ring(true)
 		"zigzag":
 			out = recognizer_templates()["zig_tall"]
 		"stonefall":
@@ -158,8 +156,6 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 			out = recognizer_templates()["cross"]
 		"spiral":
 			out = _spiral(60.0, 2.0)
-		"cloud":
-			out = _cloud(4, 160.0, 26.0)
 		"earthquake":
 			out = _double_arrow(false)
 		"pit":
@@ -405,17 +401,6 @@ static func _spiral(outer: float, turns: float) -> PackedVector2Array:
 	return pts
 
 
-## The top of a cloud, drawn left to right: a row of round bumps.
-static func _cloud(bumps: int, width: float, height: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var steps := bumps * 10
-	for i in steps + 1:
-		var t := float(i) / steps
-		var phase := fmod(t * bumps, 1.0)
-		pts.append(Vector2(-width * 0.5 + width * t, -sin(phase * PI) * height))
-	return pts
-
-
 static func _cone(length: float, half_angle: float) -> PackedVector2Array:
 	var top := Vector2.from_angle(-half_angle) * length
 	var bottom := Vector2.from_angle(half_angle) * length
@@ -521,13 +506,10 @@ static func _slashed_ring(ccw: bool) -> PackedVector2Array:
 	return pts
 
 
-## Two lungs: an infinity sign lying on its side, drawn in one stroke back to where it began. mirror
-## starts on the left loop instead of the right,
-## and start is how far round the sign it begins (0 is the outer edge of a loop; the crossing in the
-## middle makes a poor place to start, since
-## the recognizer turns a stroke by the line from its start to its middle). Starting downward
-## instead of upward, or going the other way
-## round, is this shape turned half way round.
+## Two lungs: an infinity sign lying on its side, drawn in one stroke back to where it began.
+## `mirror` starts on the left loop instead of the right, and `start` is how far round the sign it
+## begins (0 is the outer edge of a loop). Starting downward instead of upward, or going the other
+## way round, is this shape turned half way round.
 static func _lungs(mirror: bool, start: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var steps := 60
@@ -689,7 +671,6 @@ static func _sawtooth(teeth: int, tooth_width: float, height: float) -> PackedVe
 	return pts
 
 
-## A pad drawn as a ring, then a level line out of its top across where the pads are to grow.
 ## A drop of oil, a loop that comes to a point at the top, and then a level line along from the
 ## point: the slick spreading.
 static func _drop_and_level_line() -> PackedVector2Array:
@@ -702,6 +683,7 @@ static func _drop_and_level_line() -> PackedVector2Array:
 	return pts
 
 
+## A pad drawn as a ring, then a level line out of its top across where the pads are to grow.
 static func _circle_and_level_line() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(33):

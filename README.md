@@ -75,10 +75,10 @@ godot --headless --path . --import   # after adding or moving assets, or adding 
 ### Running a server
 
 ```
-godot --headless --path . -- --server
+godot --headless --path . -- --netserver
 ```
 
-This opens a host with nobody at it, on UDP port 24565 (set `WIZARD_PORT` to change it). Players join with the Join box on the menu. `tools/run_server.bat` also asks the router to forward the port.
+This opens a dedicated server on UDP port 24565 (set `WIZARD_PORT` to change it). Players point their server address in Settings to it (or leave it blank to play locally against AI via an automatic loopback `--netserver`). `tools/run_server.bat` also asks the router to forward the port (`--upnp`).
 
 ### Where things are
 
@@ -87,9 +87,9 @@ This opens a host with nobody at it, on UDP port 24565 (set `WIZARD_PORT` to cha
 | `scripts/` | The game, sorted by what it is: `core`, `wizard`, `brain` (the AI), `arena` (a match), `spells`, `creatures`, `terrain`, `world`, `scenery`, `screens`, `ui`, `gesture`, `fx` |
 | `data/spells/` | One `Spell` resource per spell. These are the source of truth for names, costs and gestures |
 | `scenes/` | The game's scenes |
-| `art/`, `audio/` | Pictures and sounds, with their sources in `art/CREDITS.md` |
-| `tools/` | Python scripts that cut and recolor the art, and the check runner |
-| `docs/` | Design notes, and `docs/handoff/` with one chapter per area of the code |
+| `art/`, `audio/` | Pictures and sounds, with third-party credits in `art/CREDITS.md` |
+| `tools/` | Python scripts that draw the art, test runners (`tools/test.py`), and AI measurement tools |
+| `docs/` | `docs/handoff/` reference chapters for each area of the code |
 
 To read about a part of the code before changing it, start with `AGENTS.md` (the rules the project keeps and why) and then the chapter in `docs/handoff/` for that area. `02_codebase_map.md` has every script.
 

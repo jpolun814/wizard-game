@@ -1,5 +1,4 @@
-"""How much of a match the AI wizards spend standing still, from match and network logs (MatchRecorder): the figure the movement planning has to bring down
-(docs/handoff/23_movement_planning.md, section 4).
+"""How much of a match the AI wizards spend standing still, from match and network logs (MatchRecorder).
 
     python -I tools/still_share.py LOG_OR_FOLDER ...            what the logs say
     python -I tools/still_share.py --play SEED[/BIOME][,SEED...] [--times 4] [--seconds 120] [--out FOLDER]

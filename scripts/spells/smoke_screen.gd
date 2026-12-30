@@ -15,9 +15,9 @@ const DENSITY := 6.0
 const THICKEN := 5.0  # seconds the smoke takes to build up to all it will be
 const FADE := 0.7    # how long it takes to thin away when the wind takes it
 
-# the drawn line, in world points; set before the smoke enters the tree
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var life := LIFE  # grown with the level in _ready
+# the drawn line, in world points; set before the smoke enters the tree
 var line := PackedVector2Array()
 var _age := 0.0
 var _region := Rect2()  # the box round the drawn line and how far the smoke spreads past it

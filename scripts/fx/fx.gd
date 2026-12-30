@@ -155,8 +155,6 @@ static func trail(color: Color, amount := 60, lifetime := 0.35, spread := 20.0,
 	return p
 
 
-## A single sprite that grows, turns and fades out: an impact flash, a shockwave ring, a puff.
-## size is its width in pixels at the start; grow is how much bigger it ends.
 ## The swirl and spark burst a body leaves at both ends of a quick step: where it stepped from, and
 ## where it arrived. Shadow Step and the familiars' teleports both use it, so they look the same.
 ## Only the picture: the sound is the caller's.
@@ -168,6 +166,8 @@ static func step_swirl(parent: Node, start: Vector2, end: Vector2, color: Color,
 	Fx.burst(parent, end + Vector2(0, -24), color, amount, speed, 0.25, true)
 
 
+## A single sprite that grows, turns and fades out: an impact flash, a shockwave ring, a puff.
+## size is its width in pixels at the start; grow is how much bigger it ends.
 static func pop(parent: Node, pos: Vector2, texture: String, color: Color, size := 40.0,
 	life := 0.3, grow := 1.8, spin := 0.0, glow := true, smooth := false) -> Sprite2D:
 	var s := Sprite2D.new()

@@ -23,10 +23,10 @@ const LIFE := 4.5           # how long one puff lives
 const FADE := 0.7           # how long it takes to thin away when the wind takes it
 const TRAIL := 90  # ticks of where the puffs were kept
 
-# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var min_spread := MIN_SPREAD  # the cone's narrowest and widest, grown with the level in _ready
 var max_spread := MAX_SPREAD
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
 var caster: Wizard
 var aim := 0.0
@@ -39,14 +39,12 @@ var _dice_state: int:
 		return dice.state
 	set(value):
 		dice.state = value
-var _age := 0.0
 var _way := 1.0  # which way they are turned now, kept for when there is no one to ask
 var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
 ## Where the puffs were at each of the last ticks, newest last, for a replay to ask where they were.
 var _trail: Array = []
 var _puffs: Array = []  # each is {pos, vel, born, age, size}
-var _reported_bad_puff := false  # the diagnostic in _move_puffs speaks once per cast
 var _texture: Texture2D
 
 
@@ -84,7 +82,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_age += delta
 	if _thinning >= 0.0:
 		# (held at zero: below it would read as never cleared to whoever asks before the node goes)
 		_thinning = maxf(_thinning - delta, 0.0)
@@ -141,24 +138,6 @@ func _move_puffs(delta: float) -> void:
 	for puff in _puffs:
 		puff["age"] += delta
 		var step: Vector2 = puff["vel"] * delta
-		if (not _reported_bad_puff
-				and not (puff["pos"].is_finite() and puff["vel"].is_finite() and step.is_finite())):
-			# diagnostic only (no fix yet): the first puff that goes not finite is reported once, with what
-			# it was and where the cast came from
-			_reported_bad_puff = true
-			push_warning(
-				(
-					"Spore Puff DIAGNOSTIC: puff pos %s vel %s age %s step %s; caster %s at %s "
-					+ "facing %s, aim %s, spread %s, reach %s, mouth %s, spores left %d"
-				)
-				% [
-					puff["pos"], puff["vel"], puff["age"], step,
-					caster.name if is_instance_valid(caster) else "none",
-					caster.global_position if is_instance_valid(caster) else Vector2.ZERO,
-					caster.facing if is_instance_valid(caster) else 0.0,
-					aim, spread, reach, _mouth, _puffs.size()
-				]
-			)
 		var query := PhysicsRayQueryParameters2D.create(puff["pos"], puff["pos"] + step)
 		query.collision_mask = 1
 		var hit := space.intersect_ray(query)
@@ -311,4 +290,4 @@ func hit_source() -> Object:
 func standing() -> PackedStringArray:
 	# (where each puff hangs: poured again they would leave the mouth of a caster who has since
 	# walked off, or left)
-	return PackedStringArray(["_age", "_thinning", "_puffs", "_dice_state"])
+	return PackedStringArray(["_thinning", "_puffs", "_dice_state"])

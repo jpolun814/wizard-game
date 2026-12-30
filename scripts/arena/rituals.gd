@@ -4,8 +4,8 @@ extends RefCounted
 ## The chants of everyone: what each chant does when a wizard's `ChantBox` says it, the Rift, the
 ## Scrying Eye. What is for the person at this machine (the screens that
 ## chants show and hide, the arrow of Dowsing, the words said to them) is done only for them.
-## Reached as `arena.rituals`. What other machines are shown (`kindle`, `show_chant`, `show_eye`) is
-## sent from the arena's own rpc calls, which must stay on the node.
+## Reached as `arena.rituals`. What other machines are shown (`show_chant`, `show_eye`) is sent from
+## the arena's own rpc calls, which must stay on the node.
 
 ## Words were said as this chant, as well as they were said (for the match's log).
 signal spoken(speaker: Wizard, ritual_id: String, accuracy: float, unfinished: bool)
@@ -36,11 +36,6 @@ func start() -> void:
 	player.keys.ask_to_chant()
 	# Stop this key press from also reaching the text box it will open.
 	arena.get_viewport().set_input_as_handled()
-
-
-## The person's own chant, said as they said it (see `said`).
-func finished(id: String, acc: float, unfinished: bool) -> bool:
-	return said(arena.player, id, acc, unfinished)
 
 
 ## A chant has been typed into a wizard's box: it works as well as it was said, or backfires if it

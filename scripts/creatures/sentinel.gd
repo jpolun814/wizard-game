@@ -7,7 +7,7 @@ extends Node2D
 ## goes for the wizard,
 ## and wears the decoy down. Its shots are lasers, far too fast to outrun or dodge, and aimed ahead
 ## of whoever is moving; but they are like
-## any other shot: rock and a Barrier stop them, and they hurt anyone they cross.
+## any other shot: rock stops them, a Barrier turns them away, and they hurt anyone they cross.
 
 const RANGE := 700.0
 const FIRST_SHOT := 0.3   # seconds from first seeing someone to the first shot

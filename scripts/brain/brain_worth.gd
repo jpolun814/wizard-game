@@ -40,13 +40,6 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## What one more level of the spells a page holds is worth to this wizard: the blow the spells
-## it knows would do at one level up, less the blow they do now, in the same picture a page of
-## new spells is valued in (`school_value`), so a copy of a known spell is weighed by what it adds.
-## What bonding with a familiar of `school` is worth (33_familiars.md step 8): the three levels it
-## adds to
-## the spells this wizard knows of that school, less what the familiar it has now gives up if it is
-## swapped. Both are the same level gain the page scoring uses, counted over the three levels.
 func _sync_worth_cache() -> void:
 	if wizard.ledger.version != _worth_book or brain.clock >= _worth_until:
 		_worth_book = wizard.ledger.version
@@ -57,6 +50,9 @@ func _sync_worth_cache() -> void:
 		_future_cache.clear()
 
 
+## What bonding with a familiar of `school` is worth: the three levels it adds to the spells this
+## wizard knows of that school, less what the familiar it has now gives up if it is swapped. Both
+## are the same level gain the page scoring uses, counted over the three levels.
 func bond_value(school: String) -> float:
 	_sync_worth_cache()
 	var current: String = wizard.ledger.familiar
@@ -86,7 +82,6 @@ func future_worth(familiar: String) -> float:
 	return _future_cache[key]
 
 
-## expected_lean, where a familiar adds its levels to every spell of its school.
 ## The made-up rival a kit and its states are worked against: the picture of itself, nothing on it.
 func work_body() -> Dictionary:
 	var target: Dictionary = brain.picture.me.duplicate()
@@ -107,6 +102,9 @@ func known_of(school: String) -> Array:
 	return out
 
 
+## What one more level of the spells a page holds is worth to this wizard: the blow the spells
+## it knows would do at one level up, less the blow they do now, in the same picture a page of
+## new spells is valued in (`school_value`), so a copy of a known spell is weighed by what it adds.
 func level_gain(pickup: SeenPage) -> float:
 	return level_gain_of(pickup.spells_on())
 
@@ -236,15 +234,12 @@ func _work_states(spell: Spell, level: int) -> Array:
 	return [[share, AttackModel.states_worth(spell, body, rate, rate, level)], [1.0 - share, moving]]
 
 
-## What a sealed page is worth to this wizard (33_familiars.md step 8; the picture's sources are
-## 23 s.27 and 27a: a page's worth is what the picture gives, with no figure of its own). A sealed
-## page
-## does not say what it holds, so it is worth the expectation over what it may hold: the spells the
-## world can use for a copy or a stack, and every page the world can use for any other. A starting
-## pile holds one starter of each kind. Each candidate is worth what that page would be to this
-## wizard
-## (`page_worth`). A familiar leans the draw to its school (Pages.FAMILIAR_ODDS), as it does the
-## draw.
+## What a sealed page is worth to this wizard (a page's worth comes from the shared picture, with
+## no figure of its own). A sealed page does not say what it holds, so it is worth the expectation
+## over what it may hold: the spells the world can use for a copy or a stack, and every page the
+## world can use for any other. A starting pile holds one starter of each kind. Each candidate is
+## worth what that page would be to this wizard (`page_worth`). A familiar leans the draw to its
+## school (`Pages.FAMILIAR_ODDS`), as it does the draw.
 func sealed_value(pickup: SeenPage) -> float:
 	_sync_worth_cache()
 	var kind := pickup.sealed()
@@ -353,8 +348,6 @@ func _biome() -> String:
 ## fought at, for the fights a world usually brings; what a heal in it would give back; and for the
 ## rest, what it has judged casting each to be worth in its fights, times the casts a fight those
 ## who hold it make.
-
-
 func school_value(school: String) -> float:
 	if wizard.ledger.version != _school_book:
 		# a page was read: each school is worked out again, one after another a second apart (all

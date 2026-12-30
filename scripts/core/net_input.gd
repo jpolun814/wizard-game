@@ -1,8 +1,8 @@
 class_name NetInput
 extends RefCounted
 
-## The wire form of a person's input records, and the limits the server holds a client to (Stage 3,
-## Slice 3 of docs/handoff/29_authoritative_server.md). A client sends its last few records in
+## The wire form of a person's input records, and the limits the server holds a client to (#475).
+## A client sends its last few records in
 ## every packet, so one lost packet does not lose a tick: the next one carries it again. That is for
 ## speed only, as more may be lost in a row: each record is also sent once on ENet's reliable line
 ## (SURE_CHANNEL), a packet's worth at a time, and only that line may step over a tick (#440). A

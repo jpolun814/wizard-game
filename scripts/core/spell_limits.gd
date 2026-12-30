@@ -2,11 +2,10 @@ class_name SpellLimits
 extends RefCounted
 
 ## What the place a wizard is in forbids, as a word on screen and a spell not cast (nothing is paid
-## for it): the sky (chapter 19), where there is no ground for a
-## spell that works on the ground, and no need of the ones that carry a wizard through the air. The
-## arena asks before it takes the cost of a cast (Casting.by),
-## and a brain asks before it chooses one. Under water (chapter 20) nothing is refused: a fire spell
-## is cast, and goes out in steam (`fizzles`).
+## for it): the sky (`13_special_worlds.md`), where there is no ground for a spell that works on
+## the ground, and no need of the ones that carry a wizard through the air. The arena asks before
+## it takes the cost of a cast (Casting.by), and a brain asks before it chooses one. Under water
+## nothing is refused: a fire spell is cast, and goes out in steam (`fizzles`).
 
 ## Spells that give the wizard another body, which has to fit where they stand.
 const FORMS := {"Wild Shape": FormBody.BEAR, "Golem": FormBody.GOLEM}

@@ -47,8 +47,8 @@ const BIOMES := ["graveyard", "mountains", "jungle", "ashlands", "castle", "unde
 # sea over it, not open sky)
 const OPEN_BIOMES := ["graveyard", "mountains", "jungle", "ashlands", "portals", "sky"]
 
-## The ocean (chapter 20): one sea over the whole world, its surface SEA_ROW, over a floor
-## SEA_DEPTH_LEAST to SEA_DEPTH_MOST rows down, with very few dark islands standing out of it.
+## The ocean (`13_special_worlds.md`): one sea over the whole world, its surface SEA_ROW, over a
+## floor SEA_DEPTH_LEAST to SEA_DEPTH_MOST rows down, with very few dark islands standing out of it.
 # the surface of the sea: an island's top (the plains' row) stands a row clear of it
 const SEA_ROW := BASE_ROW + 1
 # rows from the surface to the floor, where it is shallowest out at sea
@@ -62,9 +62,9 @@ const ISLAND_EVERY := 300
 const ISLANDS_MOST := 2
 const WRECK_EVERY := 70         # columns of a world to each wreck on the sea floor
 
-## The sky (chapter 19): no ground, and a room a wizard flies in from SKY_TOP_ROW to SKY_BOTTOM_ROW.
-## Far under it (SKY_FLOOR_ROW) lies rock that no one comes to: the world still has tiles, and it
-## keeps them out of sight.
+## The sky (`13_special_worlds.md`): no ground, and a room a wizard flies in from SKY_TOP_ROW to
+## SKY_BOTTOM_ROW. Far under it (SKY_FLOOR_ROW) lies rock that no one comes to: the world still has
+## tiles, and it keeps them out of sight.
 const SKY_TOP_ROW := 6
 # (126, then 86, until 2026-11-12: the owner found the sky too large, twice)
 const SKY_BOTTOM_ROW := 66

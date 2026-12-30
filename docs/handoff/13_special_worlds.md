@@ -15,8 +15,7 @@ machine of a match sees the same ones.
   (15 s). One that would open within `SPACING` of an older one is dropped. What a wave brings, and its pairs, are settled once, when it opens (`_settle`). In a last world (`PortalField.walls`) a wave opens only where the closing walls will not have reached by the time it shuts, `ClosingWalls.MARGIN` inside them (`_columns`, `ClosingWalls.safe_left_at`), so no portal carries anyone past a wall.
 - Some hang in the air (`lift`, up to `HIGHEST`); the first of every wave stands on the ground and others hang no higher than `JUMPABLE`, so one can always be reached.
 - Colours (`PortalField.tint_of`): twenty-four hues dealt so that portals open together never share one.
-- Stepping into one (`FieldPortal.entered`) puts the wizard out of another open portal, picked at random; `COOLDOWN` (1 s) stops a wizard going straight back in.
-  A shot that flies into one comes out of another, flying the same way.
+- **Fixed partners (owner, 2026-11-21):** each portal of a wave leads to one partner portal, always the same (first to second, third to fourth, both ways; an odd one out leads to the wave's first). `PortalField.schedule` gives each entry a `partner`, and `exit_of` returns it while open (falling back to another open portal if closed). Stepping into one (`FieldPortal.entered`) puts the wizard out of its partner; `COOLDOWN` (1 s) stops a wizard going straight back in. Shots go the same way, keeping their direction. Portals are still colored apart, so a pair is not marked by color.
 - The AI uses them (goal "portal") when there is no page to go for, or when one is nearer than the page. It goes only to ones on the ground.
 
 ## The ocean (`ocean`, "The Drowned Sea")
@@ -31,12 +30,13 @@ Breath is the only pressure: no damage from depth, and a fire spell cast under w
 - **The sea** is a row of `Pond`s with `deep = true` (`WorldScenery.lay_sea`, in lengths of `SEA_LENGTH` so only those in view are drawn), see-through so the scenery shows
   (`Pond.SEA_CLEAR_TOP`, `SEA_CLEAR_BOTTOM`). It is a fixed body of water, not the flowing `LiquidGrid`. Out of its depth (`Pond.SWIM_DEPTH`) a wizard swims
   (`Wizard.swim`): jump strokes up, S dives, and it sinks slowly. The view rests lower in the ocean (`World.SEA_VIEW`) so the floor is on screen from mid-water.
-- **The look:** the night sky over the sea, and under it the darkened layers of ansimuz's Underwater Fantasy (`Backdrop.PLACES["ocean"]`, made by `tools/prepare_ocean_art.py`).
+- **The look:** the night sky over the sea, and under it the custom ocean backdrop layers (`Backdrop.PLACES["ocean"]`).
 - **Wrecks** (`Wreck`) are a sunken galleon of our own (`tools/wizard_parts/props.py`) in browns on a bank of sand, solid things in the water (owner, 2026-11-12): the bow's hull is
   solid and its slanting side can be stood on (`BOW`), the stern's deck is a one-way platform (`DECK`), its high back is solid (`STERN`), and an `AirPocket` sits in the
   hold under the deck (`HOLD`), where a wizard breathes. A page lies between the halves. The picture is cut to the open water (`clip`) so the floor hides its buried sand,
   and the hulls go straight down into the floor: a wedge of water under an overhanging hull trapped swimmers.
-- **Driftwood** (`Driftwood`) is a one-way platform at the waterline; **kelp** (`KelpPatch`) slows, and hides what is behind a strand (the gaps show). A bonfire under water goes out (`Bonfire.drowned`).
+- **Driftwood** (`Driftwood`) is a one-way platform at the waterline; **kelp** (`KelpPatch`) slows, and hides what is behind a strand (the gaps show).
+- **Width:** `MatchState.OCEAN_SHARE` (0.5) of a stage's width (owner, 2026-11-15: too large; a wizard swam a whole world and saw no one). It lays the pages of the width it is built at (#411).
 - **The AI** swims straight for its goal (`BrainTravel.swim`), with a stroke at a person's pace, and goes up for air when its breath would only just last the way:
   straight up, to open water to one side, or to an air pocket it can reach in a straight line (`BrainBreath.nearest_air`). It goes across under a hull before it strokes up,
   drops through a deck or driftwood to get under it, gives up a place inside a hull (`_inside_solid`) and does not search a wreck's hold square by square (`Wreck.covers`).
@@ -49,8 +49,7 @@ Breath is the only pressure: no damage from depth, and a fire spell cast under w
 
 The wizards are falling through the sky: no ground, no jumping and no platforms.
 
-- **The ocean's width** is `MatchState.OCEAN_SHARE` (0.5) of a stage's width (owner, 2026-11-15: too large; a wizard swam a whole world and saw no one). It lays the pages of the width it is built at (#411), and so does the sky.
-- **The world:** the air is rows `SKY_TOP_ROW` to `SKY_BOTTOM_ROW` (6 to 66), `MatchState.SKY_SHARE` (0.35) of a stage's width (owner, 2026-11-12: too large, twice).
+- **The world:** the air is rows `SKY_TOP_ROW` to `SKY_BOTTOM_ROW` (6 to 66), `MatchState.SKY_SHARE` (0.35) of a stage's width (owner, 2026-11-12: too large, twice), laying pages scaled to that width (#411).
   Far under it lies rock nobody reaches (`SKY_FLOOR_ROW`). `World.flies()` is true when `graph.surface["air"]` is not empty; `World.fly_box()` is the room.
 - **Flying** (`Wizard.flying`, `fly_box`, `_fly`): A/D and W/S steer (`FLY_SPEED`); with nothing pressed a wizard drifts down (`FLY_DRIFT`); the edge of the room stops
   them, with no wall drawn. There is no running animation, only rising and falling poses, and streaks rush up past the camera (`Weather` "fall_wind").
@@ -63,5 +62,3 @@ The wizards are falling through the sky: no ground, no jumping and no platforms.
 - **Spells** that need ground are refused with "No ground" (`SpellLimits`, which the brain also asks); Updraft, Featherfall and Rocket Jump say "No need".
 - **The AI** is `SkyBrain`: the scripted brain with its legs changed, flying straight at a page it has seen, a rival it hunts, or somewhere new, round thunderclouds.
 - **Not verified:** how flying feels, and the thunder's sound.
-
-**Portals have fixed partners (owner, 2026-11-21).** Each portal of a wave leads to one other portal, always the same: the wave's portals are joined in pairs (first to second, third to fourth), both ways, and the odd one out leads to the wave's first. `PortalField.schedule` gives each entry a `partner`, which it keeps for as long as it is open, `exit_of` finds the way out (the partner while it is open, else any other open portal, as before). Shots go the same way. Portals are still colored apart, so a pair is not marked by color; say so if the owner wants it.

@@ -12,6 +12,7 @@ const ART := preload("res://art/fx/hailstone.png")
 
 var caster: Node
 var harm := float(HARM)
+## The fractions the storm's stones still owe each body (shared by the stones of one storm).
 var owed := {}
 var cast_source: Object  # what its storm's stones all hit as; none for a stone on its own
 var _spent := false
@@ -37,9 +38,6 @@ func _ready() -> void:
 
 
 ## What a stone deals: the storm's grown harm (set by the Hailstorm), rounded for the damage call.
-## The fractions the storm's stones still owe each body (shared by the stones of one storm).
-
-
 func damage() -> int:
 	return roundi(harm)
 
@@ -90,7 +88,7 @@ func _shatter() -> void:
 	queue_free()
 
 
-## A Barrier stops it dead (Elements.shield_turns).
+## An Octopus arm bats it out of the air (`Octopus._bat`).
 func deflected() -> void:
 	_shatter()
 

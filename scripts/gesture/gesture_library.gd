@@ -23,7 +23,7 @@ const MIRRORED := ["circle", "pit", "stick", "icicles", "stalagmite", "spiral", 
 	"wave", "geyser", "vine", "swell", "tornado", "bramble", "jaws", "pads", "oil",
 	"mushroom", "eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs",
 		"question",
-		"earthquake", "feather", "hailstorm", "sphere", "cloud", "hairpin", "wings", "dome", "pin",
+		"earthquake", "feather", "hailstorm", "sphere", "hairpin", "wings", "dome", "pin",
 		"fireworks"]
 ## Shapes that may be drawn pointing any way: how many directions they are given in. A line looks
 ## the same both ways along it, so half a turn covers it.

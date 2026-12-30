@@ -1,7 +1,7 @@
 extends Node
 
-## Sets the AI wizards' brain against the frozen copy of the one before the 2026-11-30 rewrite (ai_tools/yardstick, see tools/make_yardstick.py), and writes down who
-## wins. Run many of them side by side with tools/ai_bench.py, which also adds the results up.
+## Sets the AI wizards' brain against the frozen pre-2026-11-30 yardstick (ai_tools/yardstick) and
+## writes down who wins. Run batches with tools/ai_trial.py.
 ##
 ##     godot --headless --fixed-fps 60 --path . ai_tools/arena/ai_arena.tscn -- mode=royale seed=7 old=1,3,5,7 result=FILE
 ##

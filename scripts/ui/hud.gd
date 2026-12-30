@@ -8,10 +8,8 @@ extends CanvasLayer
 
 signal stats_requested  # the person asked to see the story of their match again
 
-const HEALTH := Color("#b3122e")
 # the bar before anything has been cast; after that it takes the color of the last school cast
 const STAMINA := Color("#d9a233")
-const INK := Color(0.07, 0.04, 0.1)
 const CONTROLS := [
 	["W A S D", "Move"], ["Space", "Jump"],
 	["Mouse buttons", "Hold mouse buttons and draw a spell"], ["Tab", "Open the spellbook"],
@@ -171,8 +169,7 @@ func keep_menu_on_top() -> void:
 	move_child(_pause, -1)
 
 
-## Back to the first screen, out of the game (a network game goes on without you; one you host ends
-## for everyone).
+## Back to the first screen, out of the game (a network match goes on without you).
 func _on_leave() -> void:
 	Sfx.cue("hud", "click")
 	Net.leave()

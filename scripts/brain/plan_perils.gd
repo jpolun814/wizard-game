@@ -3,14 +3,14 @@ extends RefCounted
 
 ## What the planner knows of the things in the way: the flows, the pools and the states that a
 ## move leaves on a body. It is read at each tile with the body's own states (`buffs`) and says
-## what a moment there costs. Reached as `peril` by MovePlan; the states are the plan's own list,
-## shared by reference, and only the plan writes them.
+## what a moment there costs. Reached as `_peril` by MovePlan; `states` is shared by reference with
+## `PlanSpells`.
 
 # each thing in the way: its node, box, edge, and how it is undone
 var items: Array[Dictionary] = []
 var waters: Array[Dictionary] = []  # snapshotted water perils: {"box": Rect2, "level": float}
 var body := ""     # the form of the body that goes (see FormBody)
-var states: Array  # the states the moves of this plan leave on a body (see MovePlan._learn)
+var states: Array  # the states the moves of this plan leave on a body (see PlanSpells.learn)
 var _on_cache := {}  # tile -> what is on it, read once (see on)
 
 

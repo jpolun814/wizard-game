@@ -13,10 +13,6 @@ static func build(parent: Node2D, rng: RandomNumberGenerator) -> void:
 	var flat := PackedFloat32Array()  # level ground the whole way: the arena's own heights are hills
 	flat.resize(gen.right_wall - ArenaGen.FIRST_COL)
 	var cells := gen.build(rng, flat)
-	# only the floor: no props of the arena's chunks, which stand where the wizards do
-	for cell: Vector2i in cells.keys():
-		if cell.y < ArenaGen.GROUND_ROW and cell.x > ArenaGen.LEFT_WALL and cell.x < gen.right_wall:
-			cells.erase(cell)
 	var ground := Terrain.new()
 	ground.gen = gen
 	parent.add_child(ground)

@@ -28,9 +28,8 @@ const COST_OFF_PER_LEVEL := 0.04
 ## A number as it is written in a spell's figures.
 const NUMBER := "[0-9]+(\\.[0-9]+)?"
 
-## The words after each growth key's number on a seal's tooltip (draft: the owner confirms them, see
-## docs/handoff/32b_levels_build.md step 7). A key that starts with "%" is a fraction, shown as a
-## percent.
+## The words after each growth key's number on a seal's tooltip. A key that starts with "%" is a
+## fraction, shown as a percent.
 const LEVEL_WORDS := {
 	"seconds": " s",
 	"slow_seconds": " s slow",
@@ -128,11 +127,11 @@ const LEVEL_WORDS_ONE := {
 @export var blows := 0
 @export var pellets := 1     ## how many pieces one cast sends (a volley of thorns)
 @export var spread := 0.0    ## the angle those pieces fan across, in radians
-## What it does, in the terms of docs/handoff/24_spell_terms.md: each part says where it acts, when
-## (`after`, `for`, `every`, `again`, in seconds), and what it `does`, a list of effects
-## each with its `do` (the term) and its numbers. The game runs on these and the AI reads them; a
-## figure here is kept nowhere else. (So far: how a spell moves a body.) An effect may say the most
-## its levels may grow a figure to, as `most_grown = {its field: the most}` (see `_capped`).
+## What it does: each part says where it acts, when (`after`, `for`, `every`, `again`, in seconds),
+## and what it `does`, a list of effects each with its `do` (the term) and its numbers. The game
+## runs on these and the AI reads them; a figure here is kept nowhere else. (So far: how a spell
+## moves a body.) An effect may say the most its levels may grow a figure to, as
+## `most_grown = {its field: the most}` (see `_capped`).
 @export var parts: Array[Dictionary] = []
 ## fire, water, ice, wind, lightning, cloud, plant, rock, shot, light, oil: how the world's laws
 ## treat it, and what it can undo (Perils)
@@ -326,7 +325,6 @@ func heals() -> bool:
 	return heal != ""
 
 
-## What a spell that heals mends, written where the damage of the others is.
 ## What a spell that heals mends at `level`, written as its heal line.
 func heal_line(level := 1) -> String:
 	if heal_base() == 0.0:
@@ -348,7 +346,6 @@ static func _capped(effect: Dictionary, field: String, value: float) -> float:
 ## The lines of a page seal's tooltip at `level`: "Level N", then each growth at that level,
 ## then the stamina the level takes off. Nothing at level 1, where there is no seal. Every key of
 ## `levels` must be in LEVEL_WORDS.
-## in LEVEL_WORDS. No test checks this now.
 func level_lines(level: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	if level < 2:

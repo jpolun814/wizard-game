@@ -22,7 +22,7 @@ static func ground_seen(go: MoveDo, from: Vector2i, to: Vector2i) -> MoveMap:
 	var space := go.wizard.get_world_2d().direct_space_state
 	var more: Array[Vector2i] = []
 	# rock it has not seen is not counted on: a place to stand or a wall is only what it has looked
-	# at (docs/handoff/28_server_bot_audit.md, R101)
+	# at (#475)
 	var unseen := {}
 	for x in range(box.position.x, box.end.x):
 		for y in range(box.position.y, box.end.y):

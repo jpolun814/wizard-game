@@ -1,8 +1,8 @@
 class_name WizardPredict
 extends RefCounted
 
-## A person's own wizard on their own machine, when the server drives it (Stage 3, Slice 5 of
-## docs/handoff/29_authoritative_server.md). Each frame the keys become a record. The wizard takes
+## A person's own wizard on their own machine, when the server drives it (#475). Each frame the
+## keys become a record. The wizard takes
 ## its step with that record at once, so the person sees their own move without waiting for the
 ## server; the record is kept until the server says it has applied it, and the last few are sent in
 ## every packet. When a snapshot arrives the wizard goes back to the server's state, and replays the

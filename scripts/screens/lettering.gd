@@ -14,7 +14,7 @@ const PIXEL := preload("res://fonts/grimoire_sans.fnt")
 const GOLD := Color("#c89a3c")  # the gold of a panel's edge and of its headings
 
 
-## The size of Olde Tome nearest to this one, never smaller than one grid.
+## The size of FACE (`aetheric`) nearest to this one, never smaller than one grid.
 static func size_near(size: int) -> int:
 	return maxi(1, roundi(float(size) / GRID)) * GRID
 

@@ -194,7 +194,7 @@ func _tile(id: int) -> Vector2i:
 	return Vector2i(id % _width, id / _width)
 
 
-## The tile to stand on that is nearest a point given in tiles, or (-1, -1) when the map is empty.
+## The tile to stand on that is nearest a point given in tiles, or NONE when the map is empty.
 func nearest(tile: Vector2i) -> Vector2i:
 	tile -= origin
 	if _astar.get_point_count() == 0:

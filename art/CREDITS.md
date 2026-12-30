@@ -2,7 +2,7 @@
 
 Credits for the work of other people: every picture, font, sound, piece of music and borrowed piece of code that someone else made,
 and the terms it is used under. Our own work is not listed here. Downloaded packs are not kept in the repo.
-Last checked against the files in the project: 2026-12-20. The game shows the credits to players in the Library's Credits tome
+Last checked against the files in the project: 2026-12-30. The game shows the credits to players in the Library's Credits tome
 (`scripts/core/credits.gd`): add a new source there too.
 
 **Credit is required for:** The code under MIT and BSD licences at the end must keep its notices. All in-game art is now our own.
@@ -46,8 +46,8 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `click` | [Kenney – Interface Sounds](https://kenney.nl/assets/interface-sounds) | CC0 1.0 |
 | `book_open`, `book_close`, `page` | [Kenney – RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 1.0 |
 | `summon` (creatures, epilogue) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
-| `mend` (the heals and healing chants: `magical_1`, `tools/make_heal_sounds.py`) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
-| `cast` (Ignite), `fire` (Ignite, Smoke Screen), `rocks` (creatures and most stone things), `blow`, `blow_last` (the epilogue's blows: `stones_01`, per `tools/prepare_art.py`), `die` (one of the two) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
+| `mend` (the heals and healing chants: `magical_1`) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
+| `cast` (Ignite), `fire` (Ignite, Smoke Screen), `rocks` (creatures and most stone things), `blow`, `blow_last` (the epilogue's blows: `stones_01`), `die` (one of the two) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
 | `hurt`, `die` (the other) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
 | `berry_bush__eat` (`eat_01`); its `fire` and `rustle` are copies of Bramble's | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck; Bramble's are NOX SOUND's | CC0 |
 | `eagle__swoop` (a copy of Gust's whoosh), `mob_eagle__shatter` (a copy of the skeleton's `shatter_1`, from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)), `mob_eagle__hurt` and `__die` (`hurt_02`, `hurt_03`) | NOX SOUND and [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
@@ -63,7 +63,7 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `bond` (a wizard bonds with a familiar: `audio/familiar_bell__bond.wav`, the file `cute_01`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck, chosen by the owner 2026-12-14 | CC0 |
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
 | `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
-| the `fire`, `dark_whoosh`, `portal_open`, `whoosh` (Gust, Featherfall, Push) and `summon` (Insect Plague) cut by `tools/make_pack_sounds.py` | NOX SOUND's Essentials Series | CC0 |
+| the `fire`, `dark_whoosh`, `portal_open`, `whoosh` (Gust, Featherfall, Push) and `summon` (Insect Plague) clips | NOX SOUND's Essentials Series | CC0 |
 | `ice` (arena, coating, Geyser, pond) | [Freeze spell](https://opengameart.org/content/freeze-spell-0) | CC0 |
 | `shatter` (Frostbolt, Hailstorm, creatures), `explosion`, `misfire`, `game_over` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck | CC0 |
 | `thunder` | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck | CC0 |
@@ -76,7 +76,7 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `rocks` (Stone Wall), `barrage` (Hailstorm), `cast` (Frostbolt), `shatter` (Icicles), `ice` (Ice Prison) | [Free Fantasy SFX Pack](https://tommusic.itch.io/) by TomMusic; its readme gives no licence terms | owner-approved, 2026-11-20 |
 | `dark_whoosh` (Shadow Step, Eclipse), `summon` (Immortal Snail; the wizard arriving), `portal_enter` | Horror SFX Free; author and licence not recorded | owner-approved, 2026-11-20 |
 | `wind` (Spore Puff, `human_breathe_out`) | 96 Extra SFX; author and licence not recorded | owner-approved, 2026-11-20 |
-| `fade` (a wizard fading from sight) | `sfx100v2_misc_37` from [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck, cut by `tools/make_fade_sound.py` | CC0 |
+| `fade` (a wizard fading from sight) | `sfx100v2_misc_37` from [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck | CC0 |
 
 ### Mixed sounds
 
@@ -96,7 +96,7 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | Where | Source | License |
 |---|---|---|
 | `scripts/gesture/q_recognizer.gd` | the [$Q recognizer](https://depts.washington.edu/acelab/proj/dollar/qdollar.html) by Magrofuoco, Wobbrock, Vatavu and Anthony, ported to GDScript | New BSD (the notice is in the file) |
-| `addons/gdUnit4/` (tests only) | gdUnit4 by Mike Schulze | MIT (`addons/gdUnit4/LICENSE`) |
+| `addons/gut/` (tests only) | GUT (Godot Unit Test) by Butch Wesley | MIT (`addons/gut/LICENSE.md`) |
 | the game engine | [Godot](https://godotengine.org/license/) | MIT (a game built with it must carry its notice) |
 
 `art/props/berry_bush_0.png` to `_3.png` (the Berry Bush) `art/mobs/eagle.png`, `art/mobs/hound.png` and `art/props/page_carried.png` are drawn for this game by `tools/make_prop_art.py`.

@@ -1,7 +1,7 @@
 class_name Motion
 extends RefCounted
 
-## The laws of how a spell moves a body, one for each way it can (docs/handoff/24_spell_terms.md).
+## The laws of how a spell moves a body, one for each way it can.
 ## The numbers are in the spell's own data (`Spell.parts`). The game moves the
 ## body by these, and the AI works out where a spell would take it by these too, so the two cannot
 ## disagree: nothing here knows one spell from another.

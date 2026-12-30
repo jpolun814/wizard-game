@@ -62,11 +62,6 @@ func collapsing() -> bool:
 	return _in >= 0.0
 
 
-## Seconds until the world gives way, once everyone has been warned; INF before.
-func seconds_left() -> float:
-	return _in if _in >= 0.0 else INF
-
-
 ## The warning: the portal is growing unstable, and gives way in a little while.
 func begin() -> void:
 	if _in >= 0.0:
@@ -92,7 +87,6 @@ func stay() -> void:
 	tear.let_go()
 
 
-## The portal gives way: everyone who is left is thrown into the next world, smaller than this one.
 ## For the F1 panel: leaves for a world of the match now, as the collapse would (the one stood in
 ## too: it is built again).
 func go_to_stage(at: int) -> void:
@@ -111,6 +105,7 @@ func go_to_biome(biome: String) -> void:
 	world.state.forced_biome = biome
 
 
+## The portal gives way: everyone who is left is thrown into the next world, smaller than this one.
 func collapse() -> void:
 	if world.leaving:
 		return

@@ -1,8 +1,8 @@
 class_name AirPocket
 extends Node2D
 
-## A pocket of air in a wreck on the sea floor (chapter 20): a hollow of the hull that the sea has
-## not filled. Whoever stands in it is not under water, so
+## A pocket of air in a wreck on the sea floor (`13_special_worlds.md`): a hollow of the hull that
+## the sea has not filled. Whoever stands in it is not under water, so
 ## they breathe again, and can cast fire and say a chant there. Its origin is the middle of its
 ## floor. It is only the room of the hull: the sea says no to
 ## every question about water there (Pond.wet_at).

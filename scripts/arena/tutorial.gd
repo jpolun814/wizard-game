@@ -105,17 +105,11 @@ const STARTS := [
 
 var _guide: CanvasLayer
 var _hint: PanelContainer
-var _thickets: Array[Bramble] = []
-var _gauntlet_thorns: Array[Bramble] = []
 var _giant: Mob
 var _backdrop: Backdrop
 # black backing behind the world so clear_color does not silhouette dark spikes
 var _void: ColorRect
 var _darkness := 0.0
-var _wall: RockWall
-var _gas: Array[GasBank] = []
-var _spikes: SpikeBed
-var _pit_spikes: SpikeBed
 
 
 func _init() -> void:
@@ -187,7 +181,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 		["Rocket Jump"], false, true)
 	_lay_pages(Vector2(ArenaGen.column_x(ROCKET_B_PAGE), ArenaGen.surface_y(_cells, ROCKET_B_PAGE)),
 		["Rocket Jump", "Rocket Jump"], false, true)
-	# familiar lesson: one Fire bell (drake) before Wall C (endless so retries never lose it)
+	# familiar lesson: one Fire bell (drake) before Wall C (single-use, like a match bell)
 	_lay_bell(ROCKET_C_BELL, "Fire")
 
 
@@ -291,14 +285,14 @@ func _add_targets() -> void:
 	_giant.smash_windup = 0.25  # swings quickly enough that you cannot just jump past him
 
 	for span: Vector2i in THICKETS:
-		_plant_thicket(span, _thickets)
+		_plant_thicket(span)
 	for span: Vector2i in GAUNTLET_THICKETS:
-		_plant_thicket(span, _gauntlet_thorns)
+		_plant_thicket(span)
 
 	_lay_spikes()
 	_lay_pit_spikes()
-	_wall = _raise_wall(WALL_COL)
-	_spread_gas(GAS_SPAN, _gas)
+	_raise_wall(WALL_COL)
+	_spread_gas(GAS_SPAN)
 
 	for col: int in GAUNTLET_SKELETONS:
 		var guard := ArenaSpawns.add_mob(self, "earth_melee",
@@ -318,7 +312,7 @@ func _add_targets() -> void:
 		turret.facing = -1.0
 
 
-func _raise_wall(at: int) -> RockWall:
+func _raise_wall(at: int) -> void:
 	var columns := []
 	for k in 3:
 		var floor_row := roundi(ArenaGen.surface_y(_cells, at + k) / float(ArenaGen.TILE))
@@ -326,10 +320,9 @@ func _raise_wall(at: int) -> RockWall:
 	var wall := RockWall.new()
 	wall.columns = columns
 	add_child(wall)
-	return wall
 
 
-func _spread_gas(span: Vector2i, into: Array[GasBank]) -> void:
+func _spread_gas(span: Vector2i) -> void:
 	for k in range(0, span.y - span.x + 1, 8):
 		var floors := PackedInt32Array()
 		var tops := PackedInt32Array()
@@ -342,7 +335,6 @@ func _spread_gas(span: Vector2i, into: Array[GasBank]) -> void:
 		bank.floors = floors
 		bank.tops = tops
 		add_child(bank)
-		into.append(bank)
 
 
 func _lay_spikes() -> void:
@@ -352,10 +344,10 @@ func _lay_spikes() -> void:
 		for k in 3:
 			floors.append(roundi(ArenaGen.surface_y(_cells, col + k) / float(ArenaGen.TILE)))
 		strips.append({"x": col, "width": 3, "floors": floors})
-	_spikes = SpikeBed.new()
-	_spikes.rock = earth_texture()
-	_spikes.strips = strips
-	add_child(_spikes)
+	var spikes := SpikeBed.new()
+	spikes.rock = earth_texture()
+	spikes.strips = strips
+	add_child(spikes)
 
 
 func _lay_pit_spikes() -> void:
@@ -370,17 +362,17 @@ func _lay_pit_spikes() -> void:
 		for k in width:
 			floors.append(roundi(ArenaGen.surface_y(_cells, first + k) / float(ArenaGen.TILE)))
 		strips.append({"x": first, "width": width, "floors": floors})
-	_pit_spikes = SpikeBed.new()
-	_pit_spikes.rock = earth_texture()
-	_pit_spikes.strips = strips
-	add_child(_pit_spikes)
+	var pit_spikes := SpikeBed.new()
+	pit_spikes.rock = earth_texture()
+	pit_spikes.strips = strips
+	add_child(pit_spikes)
 
 
 static func all_pits() -> Array:
 	return [[CHANT_GAP, 0.0]] + GAUNTLET_PITS.map(func(pit: Array) -> Array: return [pit[0], 0.0])
 
 
-func _plant_thicket(span: Vector2i, into: Array[Bramble]) -> void:
+func _plant_thicket(span: Vector2i) -> void:
 	var points := PackedVector2Array()
 	for col in range(span.x, span.y + 1):
 		for half in 2:
@@ -390,7 +382,6 @@ func _plant_thicket(span: Vector2i, into: Array[Bramble]) -> void:
 		var thorns := Bramble.new()
 		thorns.planted_ground = points
 		add_child(thorns)
-		into.append(thorns)
 
 
 func _title() -> String:

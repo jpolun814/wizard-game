@@ -1,10 +1,10 @@
 class_name RevealNet
 extends Node
 
-## What the dedicated server tells a person about rivals they have chants for (Stage 4 of
-## docs/handoff/29_authoritative_server.md): who their Scrying Eye is on, and what Insight shows
-## of a rival. A rival's stamina and pages are private, so they are asked for and answered, never
-## synced. It is a child of the arena called "Reveal", so its rpc calls are at one path everywhere.
+## What the dedicated server tells a person about rivals they have chants for (#475): who their
+## Scrying Eye is on, and what Insight shows of a rival. A rival's stamina and pages are private,
+## so they are asked for and answered, never synced. It is a child of the arena called "Reveal", so
+## its rpc calls are at one path everywhere.
 
 ## The wizard this person's Scrying Eye is on, as the server chose them (empty: none). See
 ## Interest.scry.

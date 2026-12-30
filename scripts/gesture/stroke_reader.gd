@@ -100,7 +100,7 @@ func _measure(reading: StrokeReading, relative: PackedVector2Array, origin: Vect
 			info["center"] = origin + _end_cluster(relative, box)
 		"swell":
 			info["aim"] = 0.0 if relative[last].x >= relative[0].x else PI
-		"smoke", "wave", "tornado", "bramble", "cloud", "pit":
+		"smoke", "wave", "tornado", "bramble", "pit":
 			info["line"] = StrokeMeasure.to_world(relative, origin)
 		"icicles", "stalagmite":  # each V (a tip below its neighbors, or above them) is one
 			var corners := _corners(relative, box)

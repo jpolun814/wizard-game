@@ -1,11 +1,11 @@
 class_name KelpPatch
 extends Node2D
 
-## A stand of kelp on the sea floor (chapter 20): single strands, drawn in front of whoever is among
-## them, with gaps between. The drawing is all there is to the hiding (see `lets_through`): what is
-## behind a strand is hidden, what is in a gap is seen. The strands sway by the world's age, so
-## every machine of a match has them in the same places. It slows whoever wades through it, as the
-## Mudslide does.
+## A stand of kelp on the sea floor (`13_special_worlds.md`): single strands, drawn in front of
+## whoever is among them, with gaps between. The drawing is all there is to the hiding (see
+## `lets_through`): what is behind a strand is hidden, what is in a gap is seen. The strands sway by
+## the world's age, so every machine of a match has them in the same places. It slows whoever wades
+## through it, as the Mudslide does.
 ## The strands are the jungle's hanging vine turned the right way up and dyed; the world's own
 ## colors do the rest.
 
@@ -88,11 +88,6 @@ func touch(wizard: Wizard) -> void:
 	# the wizard stands in the kelp (apply_debuff keeps the larger time: this holds it at its maximum)
 	if not wizard.dead and _touches(Touching.of(wizard), World.seconds_of(get_tree())):
 		wizard.apply_debuff("slow", SLOW_FOR)
-
-
-## The room the patch takes up, in the world.
-func area() -> Rect2:
-	return _area
 
 
 ## Where the strands may be drawn: a swaying one reaches a little past the patch.

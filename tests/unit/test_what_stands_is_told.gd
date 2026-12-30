@@ -64,7 +64,7 @@ const NOT_TOLD := {
 		"_lit": "it is freed in the tick it is lit"},
 	"shadow_self": {"_posing": LOOK,
 		"_waiting": "casts to copy, held only where they are decided and sent to all from there"},
-	"spore_puff": {"_trail": LOOK, "_reported_bad_puff": "a fault said once", "_way": FOLLOWS},
+	"spore_puff": {"_trail": LOOK, "_way": FOLLOWS},
 	"stone_wall": {"_slab": PARTS, "_growing": PARTS, "_stages": PARTS},
 	"supernova": {"_glow": LOOK},
 	"tide_surf": {"_water": STEP, "_water_of": STEP,

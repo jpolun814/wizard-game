@@ -17,8 +17,6 @@ extends Node2D
 ## back to it). Should a partner not be open (a lone portal, or one the spacing dropped), the way
 ## out is any other open portal, as it used to be.
 
-signal carried(body: Node2D)  # someone has gone in at one and come out of another
-
 const INTERVAL := 5.0
 const LIFETIME := 15.0     # three intervals
 # a portal hung no higher than this above the ground can be reached by jumping
@@ -291,7 +289,6 @@ func _on_entered(portal: FieldPortal, body: Node2D) -> void:
 	if exit == null:
 		return
 	_recent[body] = COOLDOWN
-	carried.emit(body)
 	body.global_position = exit.global_position + Vector2(0.0, Portal.RY)
 	body.reset_physics_interpolation()
 	if body is CharacterBody2D:

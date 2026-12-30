@@ -15,9 +15,9 @@ const SECONDS := 6.0     # how long it holds
 const CAST_EVERY := 0.8  # seconds between the spells of someone who fights
 const FIGHT := Color("#ff3a3a")
 const FLIGHT := Color("#d8ecff")
-# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var seconds := SECONDS  # grown with the level in _ready
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
 var target: Wizard
 var caster: Wizard

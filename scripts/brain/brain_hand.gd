@@ -290,7 +290,7 @@ func _stop_to_draw(stroke_to_come: Dictionary, way: Vector2) -> void:
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so
 ## whatever way the wizard is going the stroke is dragged,
 ## and each spell's shape stands only so much of it, not the same pointed one way as
-## another (`way`; measured with the recognizer: data/ai/stroke_drift.json). A person learns
+## another (`way`; checked directly via `BrainStrokes.stands_path`). A person learns
 ## which spells they can draw on the run; this is that knowledge.
 func drag_ok(spell_name: String, draw_time: float, way: Vector2) -> bool:
 	return _keeps_shape(spell_name, draw_time, way, wizard.velocity, brain.drag_gravity())

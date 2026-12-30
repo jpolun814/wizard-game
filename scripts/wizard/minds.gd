@@ -9,8 +9,7 @@ extends Node
 ## tree. Now each does its first half (its record taken, a stroke it let go of cast), then
 ## each decides, so every brain reads the same world whatever order they run in; the
 ## decision is written to its own `pad` and `pen` only, and the body acts on it afterwards
-## (docs/handoff/28_server_bot_audit.md, C6; the same as a person's seat, whose records
-## the server takes before it steps any body).
+## (#475; the same as a person's seat, whose records the server takes before it steps any body).
 
 ## The physics priority: before the default 0 of every wizard and spell.
 const PRIORITY := -10

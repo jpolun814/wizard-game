@@ -49,7 +49,7 @@ static func view_then(noted: Dictionary, when: float) -> Vector2:
 			view = noted[at]
 	return view
 
-## The kind of move a leg is, as recorded (`tools/estimate_moves.py`).
+## The kind of move a leg is.
 static func move_of(leg: PlanLeg) -> String:
 	match leg.kind:
 		"walk":

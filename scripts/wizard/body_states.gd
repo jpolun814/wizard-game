@@ -1,8 +1,8 @@
 class_name BodyStates
 extends RefCounted
 
-## What each state does to the body that is in it, said once, whatever put it there
-## (docs/handoff/24_spell_terms.md). So far how it moves:
+## What each state does to the body that is in it, said once, whatever put it there. So far how it
+## moves:
 ##   pace   the share of its walking speed it keeps (more than 1 is faster)
 ##   fall   the fastest it falls, in pixels a second
 ##   jump   false where it cannot jump

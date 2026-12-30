@@ -444,8 +444,7 @@ func _raise_back_grove(floors: PackedInt32Array, tile: float) -> void:
 		col += rng.randi_range(16, 26)
 
 
-## The graveyard is seen in gray: a layer over the world, under the interface, that takes the color
-## out of it.
+## The graveyard is seen in gray via Grade's merged desaturation pass.
 func wash_out_the_color() -> void:
 	if SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"]) != "graveyard":
 		return

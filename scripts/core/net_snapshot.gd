@@ -21,23 +21,15 @@ const HISTORY := 32  # snapshots each side keeps to take a delta from (1.6 secon
 # the parts of a snapshot that come whole, and only when they differ from the baseline's
 const WHOLE := ["shown", "fallen", "watch", "rocks", "states", "watch_hud"]
 
-## One snapshot for one client. `tick` is the server's tick; `ack` is the last of that client's
-## input records the server has applied (the client replays the ones after it); `own` is the
-## client's own wizard's state (WizardState.snapshot); `bodies` holds the other wizards this client
-## is told of, keyed by uniform Seat<k> name, as a dict of replicated fields. Three lists always
-## come (see Interest):
+## The whole snapshot as plain data: what is packed, and what a later snapshot is told apart from.
+## `tick` is the server's tick; `ack` is the last of that client's input records the server has
+## applied (the client replays the ones after it); `own` is the client's own wizard's state
+## (`WizardState.snapshot`); `bodies` holds the other wizards this client is told of, keyed by
+## uniform `Seat<k>` name, as a dict of replicated fields. Three lists always come (see `Interest`):
 ## `shown`, the names of the wizards this client is told of (a likeness not named is not drawn);
 ## `fallen`, the names of every wizard that has fallen, seen or not, since a match ends on who is
-## left; and `watch`, once this client's own wizard has fallen, [the name of the wizard whose view
-## it is given, where that wizard is] (empty while it lives). `watch_hud` carries that watched
-## wizard's stamina/max/states for fallen spectators.
-static func encode(tick: int, ack: int, own: Dictionary, bodies: Dictionary,
-	shown := PackedStringArray(), fallen := PackedStringArray(), watch := [],
-	rocks := {}, states := {}, watch_hud := {}) -> PackedByteArray:
-	return pack(plain(tick, ack, own, bodies, shown, fallen, watch, rocks, states, watch_hud))
-
-
-## The whole snapshot as plain data: what is packed, and what a later snapshot is told apart from.
+## left; and `watch`, once this client's own wizard has fallen, `[name, position]` (empty while
+## alive). `watch_hud` carries that watched wizard's stamina/max/states for fallen spectators.
 static func plain(tick: int, ack: int, own: Dictionary, bodies: Dictionary,
 	shown: PackedStringArray, fallen: PackedStringArray, watch: Array, rocks: Dictionary,
 	states: Dictionary, watch_hud := {}) -> Dictionary:
@@ -145,7 +137,7 @@ static func _patched(delta: Dictionary, held: Dictionary) -> Variant:
 
 ## The snapshot in a packet as {"tick", "ack", "own", "bodies", "shown", "fallen", "watch"}, or
 ## null when the packet is not one: too big, not a dictionary, no whole-number tick or ack, no own
-## state, a body that is not two vectors, a list of names that is not a few short strings, a watch
+## state, an invalid body dictionary, a list of names that is not a few short strings, a watch
 ## that is not a name and a place, or a number that is not finite. A bad snapshot is dropped, never
 ## used.
 static func decode(bytes: PackedByteArray, held := {}) -> Variant:

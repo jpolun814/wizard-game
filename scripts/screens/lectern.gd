@@ -110,7 +110,7 @@ func _lettered(text: String, at: Vector2, size: int, layer: int) -> Label:
 	return words
 
 
-## A second plaque nailed on above the first, a little over it, for what the winner has to say.
+## A second plaque nailed on below the first, for what the winner has to say.
 ## Returns it, so it can be knocked into place.
 func hang_second_plaque() -> Node2D:
 	var plaque := Sprite2D.new()

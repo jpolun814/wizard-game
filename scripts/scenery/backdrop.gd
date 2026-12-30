@@ -1,13 +1,10 @@
 class_name Backdrop
 extends Node2D
 
-## The scenery behind the arena, from ansimuz's GothicVania packs (see tools/prepare_gothic_art.py):
-## a blood-moon
-## sky over crags and a graveyard, a jungle under a dark canopy, or the inside of a cathedral. Each
-## layer
-## slides past slower the farther away it is. Where a layer's picture ends, its edge color carries
-## on, so a high
-## jump or a fall never shows a gap.
+## The parallax scenery behind the arena: a blood-moon sky over crags and a graveyard, a jungle
+## under a dark canopy, or the inside of a cathedral. Each layer slides past slower the farther away
+## it is. Where a layer's picture ends, its edge color carries on, so a high jump or a fall never
+## shows a gap.
 
 ## Each place: a sky fixed to the screen (or none), the color behind everything, and its layers
 ## farthest first.
@@ -24,8 +21,7 @@ const PLACES := {
 		["res://art/backgrounds/cemetery/near.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.0],
 	]},
 	# The graveyard world: the same marble and moon with every hue taken out, and dark stones with
-	# no color. The magenta cemetery stays for the waiting room, the castle, the portal fields and
-	# the Deep.
+	# no color. The magenta cemetery stays for the Deep.
 	"graveyard": {"sky": "res://art/backgrounds/cemetery/sky_grey.png", "fill": Color("#0d0d0d"),
 		"layers": [
 		["res://art/backgrounds/cemetery/far_grey.png", Vector2(0.12, 1.0), 214.0, 0.0, false, 1.0],
@@ -36,9 +32,8 @@ const PLACES := {
 		["res://art/backgrounds/swamp/woods.png", Vector2(0.22, 1.0), 290.0, 0.0, false, 1.0],
 		["res://art/backgrounds/swamp/near.png", Vector2(0.45, 1.0), 260.0, 0.0, false, 1.0],
 	]},
-	# The surface biomes of the generated world, each with a sky and two ranges of scenery of its own.
-	# The far range is the snowy peaks, drawn at the size the game shows (zoom 1); the near one is
-	# the ground's own horizon.
+	# The surface biomes of the generated world, each with a sky and parallax scenery of its own.
+	# The far range is the snowy peaks, drawn at the size the game shows (zoom 1).
 	"mountains": {"sky": "res://art/backgrounds/mountains/sky.png", "fill": Color("#101828"),
 		"layers": [
 		["res://art/backgrounds/mountains/far.png", Vector2(0.10, 1.0), 214.0, 0.0, false, 1.0],
@@ -58,8 +53,7 @@ const PLACES := {
 	# reflected in still dusk water, kept quiet behind the brightly colored active portals.
 	"portals": {"sky": "res://art/backgrounds/portals/sky.png", "fill": Color("#41466b"),
 		"layers": []},
-	# The ocean: the night sky over the sea, and the scenery under it, from ansimuz's Underwater
-	# Fantasy (tools/prepare_ocean_art.py). Each layer's top
+	# The ocean: the night sky over the sea, and the scenery under it. Each layer's top
 	# is the surface of the sea (FLOOR + a row, SurfaceGen.SEA_ROW), so above the water there is only
 	# sky; the deep sea is drawn over them, see-through.
 	"ocean": {"sky": "res://art/backgrounds/mountains/sky.png", "fill": Color("#101828"), "layers": [

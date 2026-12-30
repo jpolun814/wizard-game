@@ -1,15 +1,13 @@
 class_name Wreck
 extends Node2D
 
-## A wreck on the floor of the ocean (chapter 20): a galleon broken in two on a bank of sand (our
-## own, drawn by
-## tools/wizard_parts/props.py). It is a thing in the water, not only a picture (owner, 2026-11-12):
-## the hull of the bow is solid and its slanting
-## side can be stood on, the deck of the stern is a platform a wizard swims up through and stands
-## on, and the stern's high back is solid. In the hold
-## under that deck is an air pocket (AirPocket): a hollow the water has not filled, lit faintly,
-## with bubbles rising from it, where a wizard can breathe.
-## A page lies on the floor between the two halves. Its origin is the floor under the middle of it.
+## A wreck on the floor of the ocean (`13_special_worlds.md`): a galleon broken in two on a bank of
+## sand (drawn by tools/wizard_parts/props.py). It is a thing in the water, not only a picture:
+## the tops of the bow's hull, the stern's deck, and the stern's high back are one-way surfaces a
+## wizard can swim up through and stand on (S drops off). In the hold under that deck is an air
+## pocket (AirPocket): a hollow the water has not filled, lit faintly, with bubbles rising from it,
+## where a wizard can breathe. A page lies on the floor between the two halves. Its origin is the
+## floor under the middle of it.
 
 # the same size and outline: one keeps its mast, the other has lost it
 const SHIPS := [preload("res://art/props/shipwreck.png"),
@@ -21,17 +19,12 @@ const ORIGIN := Vector2(288.0, 193.0)
 # the middle of the floor of the hold under the stern deck, from the origin: the air pocket is there
 const HOLD := Vector2(100.0, 0.0)
 const HOLD_SIZE := Vector2(116.0, 84.0)
-# The solid parts, in the picture's own pixels: the bow's hull (its top is the slanting side a
-# wizard can walk down), and the stern's high back. Each
-# goes straight down from its outer end into the floor (to SUNK, under the picture's floor line),
-# not along the hull's curve: a wedge of water between an
-# overhanging hull and the floor caught swimmers, who could not stroke up out of it and drowned.
+# The one-way top outlines in the picture's own pixels: the bow's slanting hull and the stern's
+# high back (layered on collision_layer 16 like the peaks' ridges).
 const SUNK := 300.0
 const BOW := [Vector2(12, 52), Vector2(32, 54), Vector2(80, 72), Vector2(120, 82), Vector2(170, 95),
-	Vector2(215, 110), Vector2(248, 136), Vector2(262, 152),
-		Vector2(268, SUNK), Vector2(12, SUNK)]
-const STERN := [Vector2(452, 98), Vector2(515, 80), Vector2(545, 72), Vector2(550, 98),
-	Vector2(550, SUNK), Vector2(452, SUNK)]
+	Vector2(215, 110), Vector2(248, 136), Vector2(262, 152), Vector2(268, SUNK)]
+const STERN := [Vector2(452, 98), Vector2(515, 80), Vector2(545, 72), Vector2(550, 98)]
 # the stern's deck, from its broken end to the back: a one-way platform
 const DECK := [Vector2(336, 128), Vector2(452, 102)]
 
@@ -65,8 +58,7 @@ func _ready() -> void:
 	# the stern lies to the right, or the wreck is turned and it lies to the left
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
 	_ship = SHIPS[(absi(seed_value) >> 1) % SHIPS.size()]
-	# only the picture is turned by a scale: the solid parts are turned point by point, as physics
-	# wants
+	# only the picture is flipped by scale: the collision segments are flipped point by point
 	var look := Node2D.new()
 	look.scale.x = side
 	add_child(look)
@@ -139,7 +131,7 @@ func _build_hull(side: float) -> void:
 	hull.collision_layer = 16
 	hull.collision_mask = 0
 	add_child(hull)
-	for top: Array in [BOW.slice(0, 9), [STERN[0], STERN[1], STERN[2], STERN[3]]]:
+	for top: Array in [BOW, STERN]:
 		for k in top.size() - 1:
 			var shape := CollisionShape2D.new()
 			var line := SegmentShape2D.new()

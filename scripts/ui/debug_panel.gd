@@ -65,47 +65,40 @@ func _ready() -> void:
 	# the match ends: every other wizard falls, or the person does
 	tools.add_child(_button("Win game", func() -> void: _end_the_match(true)))
 	tools.add_child(_button("Lose game", func() -> void: _end_the_match(false)))
-	if not Net.online():  # in a network game the host's clock moves everyone together
-		var heading := Label.new()
-		heading.text = "Go to a world of the match"
-		heading.add_theme_font_size_override("font_size", 13)
-		column.add_child(heading)
-		var worlds := GridContainer.new()
-		worlds.columns = 2
-		worlds.add_theme_constant_override("h_separation", 4)
-		worlds.add_theme_constant_override("v_separation", 4)
-		column.add_child(worlds)
-		for stage in MatchState.STAGES.size():
-			var button := _button("", world.stages.go_to_stage.bind(stage))
-			button.custom_minimum_size = Vector2(160, 0)
-			worlds.add_child(button)
-			_world_buttons.append(button)
-		visibility_changed.connect(_name_worlds)
-		_name_worlds()
-		var any := Label.new()
-		any.text = "Go to any biome"
-		any.add_theme_font_size_override("font_size", 13)
-		column.add_child(any)
-		var biomes := GridContainer.new()
-		biomes.columns = 2
-		biomes.add_theme_constant_override("h_separation", 4)
-		biomes.add_theme_constant_override("v_separation", 4)
-		column.add_child(biomes)
-		for biome: String in SurfaceGen.BIOMES:
-			var button := _button(SurfaceGen.LOOKS[biome]["title"], world.stages.go_to_biome.bind(biome))
-			button.custom_minimum_size = Vector2(160, 0)
-			biomes.add_child(button)
+	var heading := Label.new()
+	heading.text = "Go to a world of the match"
+	heading.add_theme_font_size_override("font_size", 13)
+	column.add_child(heading)
+	var worlds := GridContainer.new()
+	worlds.columns = 2
+	worlds.add_theme_constant_override("h_separation", 4)
+	worlds.add_theme_constant_override("v_separation", 4)
+	column.add_child(worlds)
+	for stage in MatchState.STAGES.size():
+		var button := _button("", world.stages.go_to_stage.bind(stage))
+		button.custom_minimum_size = Vector2(160, 0)
+		worlds.add_child(button)
+		_world_buttons.append(button)
+	visibility_changed.connect(_name_worlds)
+	_name_worlds()
+	var any := Label.new()
+	any.text = "Go to any biome"
+	any.add_theme_font_size_override("font_size", 13)
+	column.add_child(any)
+	var biomes := GridContainer.new()
+	biomes.columns = 2
+	biomes.add_theme_constant_override("h_separation", 4)
+	biomes.add_theme_constant_override("v_separation", 4)
+	column.add_child(biomes)
+	for biome: String in SurfaceGen.BIOMES:
+		var button := _button(SurfaceGen.LOOKS[biome]["title"], world.stages.go_to_biome.bind(biome))
+		button.custom_minimum_size = Vector2(160, 0)
+		biomes.add_child(button)
 
 
-## The spell levels row (docs/handoff/32b_levels_build.md step 9): a spell, a level from 1 to 60,
-## and what it sets: the person's own ledger, or every AI wizard's (only where they know the
-## spell). Not shown in a network game, where the server decides levels.
-## Gives the person's wizard, or every AI wizard, a familiar of a school, or none (33_familiars.md).
-## Hidden
-## in a network game, as the level row is.
+## Gives the person's wizard, or every AI wizard, a familiar of a school, or none. Hidden in a
+## network game.
 func _familiar_row(column: VBoxContainer) -> void:
-	if Net.online():
-		return
 	var heading := Label.new()
 	heading.text = "Familiar (test)"
 	heading.add_theme_font_size_override("font_size", 13)
@@ -131,9 +124,9 @@ func _set_familiar(school: String, mine: bool) -> void:
 			wizard.ledger.set_familiar(school)
 
 
+## The spell levels row: a spell, a level from 1 to 60, and what it sets: the person's own ledger,
+## or every AI wizard's (only where they know the spell). Hidden in a network game.
 func _levels_row(column: VBoxContainer) -> void:
-	if Net.online():
-		return
 	var heading := Label.new()
 	heading.text = "Spell level (test)"
 	heading.add_theme_font_size_override("font_size", 13)

@@ -1,7 +1,7 @@
 class_name Familiar
 extends CharacterBody2D
 
-## A familiar: the elemental spirit a wizard bonded with from a bell (33_familiars.md). It follows
+## A familiar: the elemental spirit a wizard bonded with from a bell. It follows
 ## its wizard about, one body per wizard whose ledger has a familiar (`Familiar.keep`). Walkers
 ## (badger, mandrake) run after it on the ground and never jump, and
 ## a rise of one tile they step up. Floaters (drake, jelly, sylph, raven, corpse candle, and every

@@ -14,13 +14,11 @@ const BUTTONS := {
 }
 var mask := 0
 var lit := Color.WHITE
-var mouse_scale := 1.0
 
 func _init(button_mask: int, lit_color: Color, size_up := 1.0) -> void:
 	mask = button_mask
 	# a pale color would vanish on the white body
 	lit = lit_color.darkened(0.3) if lit_color.get_luminance() > 0.7 else lit_color
-	mouse_scale = size_up
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	custom_minimum_size = BODY.get_size() * Spellbook.CELL * size_up
 

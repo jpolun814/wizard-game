@@ -2,10 +2,9 @@ class_name Weather
 extends CPUParticles2D
 
 ## What hangs in the air of a biome on the surface: snow and a blizzard on the peaks, ash and embers
-## in the ashlands, spores over the
-## jungle, rain and a low fog in the graveyard. It rides on the camera and fills the view. It fades
-## out when the wizard goes under the ground
-## or into another biome, and the new weather fades in.
+## in the ashlands, fireflies and rain in the jungle, rain and a low fog in the graveyard. It rides
+## on the camera and fills the view. It fades out when the wizard goes under the ground or into
+## another biome, and the new weather fades in.
 
 const KINDS := {
 	"snow": {"amount": 160, "life": 8.0, "box": Vector2(720, 6), "at": Vector2(0, -400),
@@ -58,14 +57,6 @@ const KINDS := {
 		"dir": Vector2(1, 0.12), "spread": 8.0, "speed": Vector2(480, 700),
 		"gravity": Vector2(0, 30), "texture": "circle_02", "size": Vector2(6, 16),
 			"color": Color(0.62, 0.56, 0.54, 0.85)},
-	"ember_rain": {"amount": 90, "life": 3.5, "box": Vector2(720, 6), "at": Vector2(0, -400),
-		"dir": Vector2(0.1, 1), "spread": 12.0, "speed": Vector2(120, 200),
-		"gravity": Vector2(0, 40), "texture": "circle_05", "size": Vector2(5, 9),
-			"color": Color(1.0, 0.55, 0.2, 1.0), "glow": true},
-	"spores": {"amount": 46, "life": 10.0, "box": Vector2(680, 360), "at": Vector2.ZERO,
-		"dir": Vector2(0, -1), "spread": 180.0, "speed": Vector2(5, 16),
-		"gravity": Vector2(0, -2), "texture": "light_01", "size": Vector2(10, 20),
-			"color": Color(0.7, 1.0, 0.5, 0.5), "glow": true},
 }
 
 var want_kind := ""      # the weather the biome has, "" for none

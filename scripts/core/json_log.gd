@@ -65,19 +65,18 @@ func is_open() -> bool:
 	return _file != null
 
 
-## Ends the log and packs it in the background. `then` is called on the main thread with the packed
-## file's path.
-func close(then := Callable()) -> void:
+## Ends the log and packs it in the background.
+func close() -> void:
 	if _file == null:
 		return
 	_file.close()
 	_file = null
 	_open.erase(path)
-	pack_in_background(path, then)
+	pack_in_background(path)
 
 
-static func pack_in_background(plain: String, then := Callable()) -> void:
-	LogWorker.add(plain, _pack.bind(plain, then))
+static func pack_in_background(plain: String) -> void:
+	LogWorker.add(plain, _pack.bind(plain))
 
 
 ## Keeps the logs of one kind in a folder under a number of bytes, removing the oldest first. It
@@ -134,44 +133,9 @@ static func wait() -> void:
 	LogWorker.wait()
 
 
-## The records of a log, plain or packed. A line not yet ended (the log is still being written, or
-## was cut short) is left out.
-static func read(from: String) -> Array[Dictionary]:
-	var bytes := FileAccess.get_file_as_bytes(from)
-	if from.ends_with(PACKED) and not bytes.is_empty():
-		bytes = bytes.decompress(_unpacked_size(bytes), FileAccess.COMPRESSION_ZSTD)
-	var out: Array[Dictionary] = []
-	if bytes.is_empty():
-		return out
-	var lines := bytes.get_string_from_utf8().split("\n")
-	# (what follows the last line's end: nothing, or a line not finished)
-	lines.remove_at(lines.size() - 1)
-	for line in lines:
-		var record: Variant = JSON.parse_string(line)
-		if record is Dictionary:
-			out.append(record)
-	return out
-
-
-## The size a Zstandard frame says it unpacks to (RFC 8878, section 3.1.1: the frame header).
-static func _unpacked_size(frame: PackedByteArray) -> int:
-	var descriptor := frame[4]
-	var single_segment := (descriptor >> 5) & 1
-	var size_flag := descriptor >> 6
-	var at: int = 5 + (1 - single_segment) + [0, 1, 2, 4][descriptor & 3]
-	match size_flag:
-		0:
-			return frame[at]
-		1:
-			return frame.decode_u16(at) + 256
-		2:
-			return frame.decode_u32(at)
-	return frame.decode_u64(at)
-
-
 ## The packed file is written beside the plain one under another name and renamed when it is whole,
 ## and only then is the plain one removed.
-static func _pack(plain: String, then: Callable) -> void:
+static func _pack(plain: String) -> void:
 	var raw := FileAccess.get_file_as_bytes(plain)
 	if raw.is_empty():
 		DirAccess.remove_absolute(plain)
@@ -187,5 +151,3 @@ static func _pack(plain: String, then: Callable) -> void:
 	if not wrote or DirAccess.rename_absolute(part, packed) != OK:
 		return
 	DirAccess.remove_absolute(plain)
-	if then.is_valid():
-		then.call_deferred(packed)

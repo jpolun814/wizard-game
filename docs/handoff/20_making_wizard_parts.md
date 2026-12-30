@@ -1,9 +1,8 @@
 # 20. Making wizard parts and animations (the character creator's art)
 
 Read this before you add or change anything a custom wizard wears or does: a hat, a hair style, a beard, an outfit, a
-color, a skin tone, a weapon, an animation, a spell effect drawn on the wizard. It assumes you know nothing. Chapter 19
-(`19_character_creator.md`) is the other half: how the game reads these parts. Chapter 04 (`04_art_and_assets.md`) has the
-game-wide art rules, which still apply.
+color, a skin tone, a weapon, an animation, a spell effect drawn on the wizard. It assumes you know nothing. Chapter 04
+(`04_art_and_assets.md`) has the game-wide art rules, which still apply.
 
 **The art is not drawn by hand. It is drawn by a Python program**, a small "rig": a skeleton posed frame by frame, with
 every body part painted as shaded shapes, one layer per part. Change the program, run it, and every combination of parts
@@ -67,15 +66,15 @@ fizzle and transform, an open-mouth head for breathing spells, a separate faint 
 | `art_source/parts_sheets/` | **The generator's output:** `<slot>/<variant>.png` sheets + `manifest.json` + `reference/` (the test character the game's check compares to). Ignored by Godot (`art_source/.gdignore`). |
 | `art/parts/` | What the game loads: for each sheet a trimmed texture atlas `<slot>/<variant>.png` and its `SpriteFrames` `<variant>.res`, plus copies of `manifest.json` and `tips.json`. |
 | `art_source/wizard_parts_preview/` | `gifs/` (one GIF per animation, `all_animations.gif`, `lineup_mix_and_match.gif`, `spell_colors.gif`) and `test_character/` (config, composed sheet, layered `.aseprite`). |
-| `scripts/wizard/parts_look.gd`, `part_frames.gd`, `scripts/fx/magic_ramp.gdshader`, `tests/checks/parts_check.gd` (removed 2026-12-18) | The game side (chapter 19). |
-| `art/chars/wizard/` | The sample wizard: the style reference. Look, don't copy. |
+| `scripts/wizard/parts_look.gd`, `part_frames.gd`, `parts_sprite.gd`, `wizard_pose.gd`, `cast_styles.gd`, `scripts/fx/magic_ramp.gdshader` | The game side (see "Game-side notes" below). |
+| `tools/wizard_parts/skeleton.py`, `knight.py`, `bear.py`, `giant.py`, `goblin.py`, `sentinel.py` | Procedural creature sheets also rebuilt by `rebuild_all.py`. |
 
 ---
 
 ## 2. Setup and the commands
 
-**Setup (once):** Python 3.9+ with `pip install pillow numpy`. Godot is the one the test suite (removed 2026-12-18) uses
-(`GODOT` environment variable, default `~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`).
+**Setup (once):** Python 3.9+ with Pillow and numpy (use `uv run --isolated --with pillow --with numpy ...`; never pip into system Python). Godot is
+`GODOT` (default `~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`).
 Aseprite (optional, for the layered file) is at `~/Desktop/aseprite/build/bin/aseprite.exe`
 (`ASEPRITE` variable). Run the tools from `tools/wizard_parts/` (they also work from elsewhere). Don't use `python -I`
 for them: it drops the script's own folder from the import path. Pillow prints `DeprecationWarning`s; ignore them.
@@ -83,22 +82,22 @@ for them: it drops the script's own folder from the import path. Pillow prints `
 **The one command:**
 
 ```
-python tools/wizard_parts/rebuild_all.py              # what changed: about 20 minutes for a few new animations; everything (about 40) if parts.py or rig.py changed. Run it in the background
+python tools/wizard_parts/rebuild_all.py              # what changed: ~20 min for new animations, ~40 min full rebuild (also rebuilds drawn creatures). Run in the background
 python tools/wizard_parts/rebuild_all.py hat weapon   # redraw and remake only those slots (the rest still runs)
                                                        # flags: --no-pack --no-aseprite --no-check
 ```
 
 It does, in order (each step's command is printed):
-1. `build.py` draws the sheets into `art_source/parts_sheets/` and writes `manifest.json` (multiprocess, ~1 minute).
+1. `build.py` draws the sheets into `art_source/parts_sheets/` and writes `manifest.json` and `tips.json` (multiprocess, ~1 minute).
 2. On a full build, deletes the files of variants that no longer exist.
 3. Copies `manifest.json` and `tips.json` to `art/parts/` (the game reads those copies).
 4. `atlas.py` packs each changed sheet into a trimmed atlas and writes its frame table (`<variant>.json` beside the sheet); `godot --import` takes the atlases in;
    `tools/make_part_frames.gd` saves each as a `SpriteFrames` (about 6 minutes for everything).
 5. `make_test.py` composes the test character and the lineup **from the sheets** and writes the GIFs.
-6. Copies the test character's sheet + config to `art_source/parts_sheets/reference/` (the game's check compares pixel for pixel).
+6. Copies the test character's sheet + config to `art_source/parts_sheets/reference/`.
 7. `layered.lua` (Aseprite) writes `test_character.aseprite`, one layer per slot, every animation tagged.
 8. `edge_check.py`.
-9. `tests/checks/parts_check.tscn` (removed 2026-12-18), the game's own check (must say `parts_check: PASSED`).
+9. Rebuilds drawn creature sprites (`skeleton.py`, `knight.py`, `bear.py`, `giant.py`, `goblin.py`, `sentinel.py`).
 
 **While working, don't rebuild; preview:**
 
@@ -121,8 +120,7 @@ judge details; crop and enlarge (`scale=2`).
 ### 3.1 Frames and sheets
 - One frame is **254 x 138**, like `art/chars/wizard`. The figure faces **right**; **feet on the bottom row (y = 137)**,
   centred at **x = 127**. Head-top about 86 px above the feet (the sample's height; `WizardLook` scale 1.0).
-- A sheet holds **every frame of every animation**, in `ANIMS` order, left to right then down, **9 columns**. Today:
-  46 animations, 236 frames, 2286 x 3726 px. Frame `k` is at `((k % 9) * 254, (k // 9) * 138)`.
+- A sheet holds **every frame of every animation**, in `ANIMS` order, left to right then down, **9 columns** (see `manifest.json` for exact frame counts). Frame `k` is at `((k % 9) * 254, (k // 9) * 138)`.
 - `manifest.json -> animations[name] = {start, count, fps, loop}`.
 - **Every sheet of every slot is frame-aligned**, so a character is the sheets stacked.
 
@@ -280,8 +278,7 @@ centre (x forward, y down) into a pixel, rotating with `hrot`, so hats and hair 
 - `idle`'s rising motes over the open hand come from `extra["motes"]`.
 - Effects are **small and near the body**: a muzzle flash, sparks, a ring on the ground. The spell itself (projectile,
   beam, flame, storm) is the game's. Run `edge_check.py`.
-- Non-spell effects in this layer (dazed stars, thaw shards, the clap ring) are recolored by the game too; chapter 19 says
-  which ramp to give them.
+- Non-spell effects in this layer (dazed stars, thaw shards, the clap ring) are recolored by the game too via `MagicLayer`.
 
 ---
 
@@ -312,9 +309,7 @@ Worked example: a looping "meditate" animation (kneeling, staff across the knees
 5. `python edge_check.py`.
 6. `python rebuild_all.py`. Then open `art_source/wizard_parts_preview/gifs/meditate.gif` (and `all_animations.gif`) and
    look at it moving.
-7. **The game side** (chapter 19, section 7): `parts_check.gd` counts the animations (`== 46` today: update it), the
-   trigger in `wizard.gd _animate()`, `PartFrames.CORE`/`FAMILIAR` if it should be ready when dressed, the fallback for the
-   old looks that don't have it, and `shown_anim` over the network.
+7. **The game side:** wire the trigger in `scripts/wizard/wizard_pose.gd` (or `cast_styles.gd` for casting styles), update `PartFrames` if preloaded, and check `shown_anim` over the network.
 8. Show the owner the GIF.
 
 **Tips for good poses** (what fixed the owner's complaints):
@@ -332,7 +327,7 @@ Worked example: a looping "meditate" animation (kneeling, staff across the knees
 
 One file per weapon in `tools/wizard_parts/weapon_anims/` (see `tarot_fan.py`), listed in that folder's `__init__.py`. Name the rows `lift_<weapon>`,
 `draw_<weapon>`, `release_<weapon>`: the game finds them by name. Copy code from another weapon's file; never import it (owner: each weapon owns its own).
-Frame 1 of the release is where a shot leaves from. Update the count in `parts_check.gd`.
+Frame 1 of the release is where a shot leaves from.
 
 ---
 
@@ -350,7 +345,7 @@ how a wizard looks, run `rebuild_all.py` and **commit the refreshed `reference/`
 Add an entry to `COLORS` (`main`, `second`, `legs`, `trim` ramps), `HAIRS` or `SKINS` in `parts.py`. It joins `OPTIONS`
 automatically (they are built from the dict keys). Make the ramp hue-shifted and check it against the others in
 `preview.py` rows. Then `rebuild_all.py` (all slots that depend on it rebuild). A new color multiplies the sheets of every
-slot that depends on `color`: check the sheet count printed by `build.py`, and update `parts_check.gd`'s `files == 203`.
+slot that depends on `color`: check the sheet count printed by `build.py`.
 
 ### 8.2 A new hat, hair style or beard
 1. Add the value to the option's list in `OPTIONS` (append; `none` stays first).
@@ -359,8 +354,7 @@ slot that depends on `color`: check the sheet count printed by `build.py`, and u
    cone, `hood` for a shape with a face opening, `circlet` for a band.
 3. If it should hide something (a hood over hair), remember the layers: `hair_back` is behind the head and `hat` is above
    `hair_front`; draw the cover in the later layer.
-4. If a value draws nothing in a slot, return without painting: no file is written and the manifest knows.
-   Update `parts_check.gd`'s list of allowed gaps for a new empty case.
+4. If a value draws nothing in a slot, return without painting: no file is written and the manifest knows. Check a new outfit or hat's empty layers by eye (watch out: body layers omit anything painted in the trim's ramp — fixed metals use their own ramps like `BRASS`, `STEEL`).
 5. Preview it on a standing, running, lying (`death:6`), swimming-down (`swim_dive:0`) and tumbling (`knockback:1`) frame.
 6. `rebuild_all.py hat` (or the slots you changed).
 
@@ -379,21 +373,27 @@ both ankles and has a lying-down case). Check run, swim, climb, knockback and de
 
 ### 8.5 A new slot (rare)
 Add it to `SLOTS` at the right depth, add its drawing to `draw_slot()`, and expect game-side work: `PartFrames` stacks
-whatever the manifest lists, but `parts_check.gd` counts files and `PartsLook` may need a new option.
+whatever the manifest lists, and `PartsLook` may need a new option.
 
 ---
 
 ## 9. Changing options safely (saved looks and the network)
 
-A player's look is saved and sent as `"parts:3:" + values in PartsLook.ORDER` (older "parts:1:" and "parts:2:" looks are still read: see chapter 19) (`scripts/wizard/parts_look.gd`).
+A player's look is saved and sent as `"parts:4:" + values in PartsLook.ORDER` (older `parts:1:`, `parts:2:`, and `parts:3:` looks are still decoded by `scripts/wizard/parts_look.gd`; `PartsLook.TAKEN_OUT` maps removed parts to replacements).
 - **Adding a value** to an option is safe.
-- **Renaming or removing a value** breaks every saved look using it (`PartsLook.decode` rejects it and the game falls back).
-  Don't, or map the old name in `PartsLook.decode`.
-- **Adding a new option** changes the format: add it to `OPTIONS` (anywhere), to `PartsLook.ORDER` at the END, give it a
-  default in `PartsLook.DEFAULT`, bump the prefix to `parts:2:` and make `decode` accept `parts:1:` strings with the
-  default filled in.
-- The default look is the test character (`make_test.py TEST` = `PartsLook.DEFAULT`). If you change one, change both, and
-  never make it resemble the sample wizard (rule 1).
+- **Renaming or removing a value** breaks saved looks unless mapped in `PartsLook.TAKEN_OUT` / `PartsLook.decode`.
+- **Adding a new option** changes the format: add it to `OPTIONS`, append to `PartsLook.ORDER`, give it a default in `PartsLook.DEFAULT`, bump `PartsLook.PREFIX`, and keep older prefixes decoding with the default filled in.
+- **Colorless hats (`HAT_NO_COLOR`):** keep `parts.py`, `compose.py`, and `PartsLook.HAT_NO_COLOR` in sync.
+- The default look is the test character (`make_test.py TEST` = `PartsLook.DEFAULT`). If you change one, change both, and never make it resemble the sample wizard (rule 1).
+
+## Game-side notes (`scripts/wizard/`)
+
+- **Atlases & `SpriteFrames`:** the game never reads raw sheets; it loads trimmed atlases (`art/parts/<slot>/<variant>.png`, no mipmaps) and `<variant>.res` (`SpriteFrames` of `AtlasTexture`s with margins restoring the 254 x 138 frame), plus `art/parts/manifest.json` and `art/parts/tips.json`.
+- **`PartsSprite`** stacks slot sprites inside a `CanvasGroup`. Always fade/tint with `tint()` and apply shaders with `shade()` — never set `modulate` or `material` directly.
+- **Shaders on wizards** must measure positions from `VERTEX` (sprite center), never `UV`, because each part is a trimmed sub-rect of an atlas.
+- **Feet offset:** boots sit 1 px above the frame bottom, so `PartFrames.OFFSET` is `-68` (not `-69`).
+- **Weapon tips:** `build.py` writes `tips.json` (each weapon's `head_point` per animation/frame); `PartFrames.tip_of` and `WizardStance.launch_tip` / `tip` read it directly so gemless weapons (`gem=False`) still launch from their tip.
+- **Unused animations:** `inhale` and `sucked_in` exist in sheets but are never triggered in play.
 
 ---
 
@@ -402,10 +402,9 @@ A player's look is saved and sent as `"parts:3:" + values in PartsLook.ORDER` (o
 1. Contact sheets of what you changed, on several looks, **looked at zoomed in**.
 2. Compare with the wizards already in the game for style (size, shading, proportions).
 3. `edge_check.py` passes.
-4. `rebuild_all.py` ends with `parts_check: PASSED` (update its counts if you added files/animations).
+4. `rebuild_all.py` completes cleanly and `python tools/test.py` passes if you touched game code.
 5. The GIFs in `art_source/wizard_parts_preview/gifs/` play right: loops join, one-shots end cleanly.
 6. Show the owner the GIFs (`all_animations.gif`, the changed animation's GIF, `lineup_mix_and_match.gif`).
-7. the test suite (removed 2026-12-18) (the game's quick set) if you touched any game code.
 
 ---
 
@@ -432,4 +431,4 @@ A player's look is saved and sent as `"parts:3:" + values in PartsLook.ORDER` (o
 
 The great tree, the vines, the flytrap, the piranha and the bramble are drawn by the same rig: `python tools/wizard_parts/props.py [tree vine piranha flytrap bramble]`. Never edit their PNGs by hand. The tree's boughs must stay where `JungleTree.LEDGES` puts its ledges (each has a moss strip on top, and no leaves are drawn over it). Editable `.aseprite` copies of an earlier draw are in `art_source/props/aseprite/`.
 
-The same `props.py` draws the flytrap's eight frames (three waiting, three lunging, two spitting; `Flytrap` swallows whoever steps on it and spits them out, `tests/checks/flytrap_check.tscn` (removed 2026-12-18)).
+The same `props.py` draws the flytrap's eight frames (three waiting, three lunging, two spitting; `Flytrap` swallows whoever steps on it and spits them out).

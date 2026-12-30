@@ -22,7 +22,6 @@ var caster: Wizard  # set by the recipe before it enters the tree
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var berries := BERRIES
 var gives := 0.0  # the maximum stamina one berry mends, grown with the level in _ready
-var _age := 0.0
 var _withered := 0.0
 var _sprite: Sprite2D
 var _hint: Label
@@ -66,7 +65,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_age += delta
 	var size := ART[BERRIES].get_size()
 	_burn(delta, Rect2(global_position + Vector2(-size.x * 0.5, -size.y), size))
 	if berries <= 0:
@@ -120,7 +118,7 @@ func danger_at(_point: Vector2) -> bool:
 
 ## Seconds it takes to go, once what undoes it has got to it.
 func goes_in() -> float:
-	return burn_seconds
+	return BURN_SECONDS
 
 
 func undone_by() -> Array:
@@ -129,7 +127,7 @@ func undone_by() -> Array:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return super() + PackedStringArray(["_age", "berries", "_withered"])
+	return super() + PackedStringArray(["berries", "_withered"])
 
 
 func show_standing(_said: Dictionary) -> void:

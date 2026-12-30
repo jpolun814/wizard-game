@@ -12,7 +12,7 @@ extends Resource
 @export_enum("melee", "ranged", "wizard") var role := "melee"
 ## false for one only a spell makes, which the debug panel does not summon
 @export var summonable := true
-@export var art := "skeleton"        ## the folder of frames in art/chars or art/mobs
+@export var art := "skeleton"        ## the folder of frames in art/mobs
 @export var scale := 1.0
 @export var hp := 30
 @export var school := ""
@@ -20,8 +20,8 @@ extends Resource
 @export var resist := ""  ## and the one it takes none from, if any
 @export var damage := 0
 @export var speed := 1.0
-@export var effect := ""             ## the special behavior: burning, explode, smash, dummy...
-## what a ranged or flying one fires: interval, damage and the flags it needs
+@export var effect := ""             ## the special behavior: dummy, knockback, smash
+## what a ranged one fires: interval, damage (and optional charge)
 @export var shot := {}
 
 
