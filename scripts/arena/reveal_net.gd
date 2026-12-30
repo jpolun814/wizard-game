@@ -36,6 +36,10 @@ func ask_insight(wizard_name: String, pointer: Vector2) -> void:
 		return
 	var arena := get_parent() as Arena
 	var peer := multiplayer.get_remote_sender_id()
+	if not Net.abuse.allow_rpc(peer, "ask_insight", Time.get_ticks_msec()):
+		var uid := String(Net.connections[peer]["uuid"]) if Net.connections.has(peer) else str(peer)
+		Net.event_log.record("rate_limited", {"uuid": uid, "rpc": "ask_insight"})
+		return
 	var wname := WizardNet.name_for(peer)
 	if wname == "":
 		return

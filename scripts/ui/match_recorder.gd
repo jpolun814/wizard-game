@@ -106,9 +106,13 @@ var _known := {}    # object instance id -> true, for what has been written as n
 static func attach(to_arena: Node) -> void:
 	if silent and not force:
 		return
-	if not force and (not Library.real_match() or not bool(GameSettings.get_value("record_logs"))):
+	if Net.dedicated and not (to_arena is World):
 		return
-	if Net.dedicated or (Net.online() and not GameSettings.get_value("share_logs")):
+	if not force and not Net.dedicated and (
+		not Library.real_match() or not bool(GameSettings.get_value("record_logs"))
+	):
+		return
+	if Net.online() and not Net.dedicated:
 		return
 	var recorder := MatchRecorder.new()
 	recorder.name = "MatchRecorder"
@@ -154,7 +158,7 @@ func writing() -> bool:
 func _ready() -> void:
 	JsonLog.pack_leftovers(folder)
 	var stem := stem_for(arena)
-	_log = JsonLog.create("%s/%s_%s" % [folder, "net" if Net.online() else "match", stem])
+	_log = JsonLog.create("%s/match_%s" % [folder, stem])
 	if _log == null:
 		return
 	_path = _log.path
@@ -194,19 +198,7 @@ func _close() -> void:
 		if is_instance_valid(w) and w.dead:
 			_write_fall(w)
 	_write("end")
-	_log.close(send_packed if _path.begins_with("%s/net_" % folder) else Callable())
-
-
-## Gives a packed log to Net, which deletes the file once it is kept. One that reads back empty is
-## not sent: its file stays.
-static func send_packed(packed: String) -> void:
-	if not is_instance_valid(Net):
-		return  # (the game is closing, and the log stays on this machine)
-	var bytes := FileAccess.get_file_as_bytes(packed)
-	if bytes.is_empty():
-		push_warning("the play log %s could not be read: it is not sent" % packed)
-		return
-	Net.send_play_log(packed.get_file(), bytes, packed)
+	_log.close()
 
 
 ## The recorder of the world a node stands in, or nothing.
@@ -244,20 +236,9 @@ static func blow(victim: Node, striker: Wizard, with_class: String, amount: floa
 	if not victim is Wizard:
 		return
 	var v := victim as Wizard
-	BlowNews.send(v, striker, with_class, amount)
 	var recorder := _of(v)
 	if recorder != null and recorder._recording():
 		recorder._write_hit(v, striker, with_class, amount, v.max_stamina)
-
-
-## The dedicated server's word of a blow this person's wizard took or struck (see `BlowNews`). No
-## `victim` is one they were not being shown. `left` is the victim's most stamina, or null where
-## that is not theirs to know.
-static func heard(from: Node, victim: Wizard, striker: Wizard, with_class: String, amount: float,
-	left: Variant) -> void:
-	var recorder := _of(from)
-	if recorder != null and recorder._recording():
-		recorder._write_hit(victim, striker, with_class, amount, left)
 
 
 func _write_hit(victim: Wizard, striker: Wizard, with_class: String, amount: float,
@@ -330,6 +311,8 @@ func _process(delta: float) -> void:
 
 ## The person at this machine, if there is one: where the hand is and what it presses.
 func _person() -> Wizard:
+	if Net.dedicated:
+		return null  # ServerAnchor sits in "player" but is not a human player
 	var w := get_tree().get_first_node_in_group("player") as Wizard
 	# (under the dedicated server the person's own wizard is driven from the server, so the engine
 	# calls it a likeness: it is still the person's)
@@ -404,6 +387,16 @@ func _hook_new_wizards() -> void:
 					_write("chant",
 						{"id": pid, "ritual": ritual_id, "accuracy": snappedf(accuracy, 0.01),
 						"unfinished": unfinished}))
+	elif Net.dedicated and not _person_hooked:
+		_person_hooked = true
+		var chants = arena.get("rituals")
+		if chants != null:
+			chants.spoken.connect(func(speaker: Wizard, ritual_id: String, accuracy: float,
+				unfinished: bool) -> void:
+				if is_instance_valid(speaker):
+					_write("chant",
+						{"id": speaker.get_instance_id(), "ritual": ritual_id,
+						"accuracy": snappedf(accuracy, 0.01), "unfinished": unfinished}))
 	for w: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if not is_instance_valid(w) or _hooked.has(w.get_instance_id()):
 			continue

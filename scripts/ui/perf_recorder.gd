@@ -49,6 +49,7 @@ static var folder := FOLDER
 
 var arena: Node
 var _log: JsonLog
+var _stem_path := ""
 var _path := ""
 var _match_log: MatchRecorder    # the match log's clock, when a match is written beside this file
 var _own_clock := 0.0            # the clock when there is no match log: it counts the same way
@@ -65,21 +66,30 @@ var _self_us := 0       # microseconds the recorder's own frame work took since 
 var _self_frames := 0   # the frames those were
 var _counter_layer: CanvasLayer
 var _counter: Label
+var _settings_mtime := -1
+var _settings_check_in := 1.0
 
 
 ## Called by each world as it is built (after MatchRecorder.attach, so the two share the world's
-## stem). Refused on the dedicated server.
+## stem). On dedicated servers, perf logging is live-toggleable by editing GameSettings.PATH.
 static func attach(to_arena: Node) -> void:
 	if silent and not force:
 		return
-	if not force and (not Library.real_match() or not bool(GameSettings.get_value("record_logs"))):
-		return
-	if Net.dedicated:
+	if not force and not Net.dedicated and (
+		not Library.real_match() or not bool(GameSettings.get_value("record_logs"))
+	):
 		return
 	var recorder := PerfRecorder.new()
 	recorder.name = "PerfRecorder"
 	recorder.arena = to_arena
 	to_arena.add_child.call_deferred(recorder)
+
+
+## Returns true if the settings file modification time changed since `last_mtime`.
+static func settings_changed(path: String, last_mtime: int) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	return int(FileAccess.get_modified_time(path)) != last_mtime
 
 
 ## The match is over (or the person has left it): the file is closed now and packed in the
@@ -109,9 +119,17 @@ func _ready() -> void:
 	_counter_layer.visible = GameSettings.get_value("perf_counter")
 	JsonLog.pack_leftovers(folder)
 	JsonLog.keep_under(folder, "perf_", budget)
-	var stem := MatchRecorder.stem_for(arena)
-	_path = "%s/perf_%s" % [folder, stem]
-	_log = JsonLog.create(_path)
+	_stem_path = "%s/perf_%s" % [folder, MatchRecorder.stem_for(arena)]
+	if Net.dedicated:
+		_settings_mtime = (int(FileAccess.get_modified_time(GameSettings.PATH))
+			if FileAccess.file_exists(GameSettings.PATH) else -1)
+		if not _read_record_logs_flag():
+			return
+	_open_log()
+
+
+func _open_log() -> void:
+	_log = JsonLog.create(_stem_path)
 	if _log == null:
 		return
 	_path = _log.path
@@ -120,6 +138,13 @@ func _ready() -> void:
 		"mode": DisplayServer.window_get_mode(),
 		"vsync": DisplayServer.window_get_vsync_mode(), "render_timed": not _headless,
 			"world": String(arena.name), "biome": _biome()})
+
+
+static func _read_record_logs_flag() -> bool:
+	var cfg := ConfigFile.new()
+	if not FileAccess.file_exists(GameSettings.PATH) or cfg.load(GameSettings.PATH) != OK:
+		return bool(GameSettings.DEFAULTS["record_logs"])
+	return bool(cfg.get_value("options", "record_logs", GameSettings.DEFAULTS["record_logs"]))
 
 
 func _exit_tree() -> void:
@@ -155,11 +180,27 @@ func _now() -> float:
 
 
 func _process(delta: float) -> void:
+	if Net.dedicated:
+		_settings_check_in -= delta
+		if _settings_check_in <= 0.0:
+			_settings_check_in = 1.0
+			_poll_live_toggle()
 	var began := Time.get_ticks_usec()
 	_frame_work(delta)
 	# what the recorder itself costs, read by the summary (the overhead proof)
 	_self_us += Time.get_ticks_usec() - began
 	_self_frames += 1
+
+
+func _poll_live_toggle() -> void:
+	if not settings_changed(GameSettings.PATH, _settings_mtime):
+		return
+	_settings_mtime = int(FileAccess.get_modified_time(GameSettings.PATH))
+	var want := _read_record_logs_flag()
+	if not want and _writing():
+		_close()
+	elif want and not _writing():
+		_open_log()
 
 
 func _frame_work(delta: float) -> void:

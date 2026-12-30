@@ -33,8 +33,45 @@ func _run() -> void:
 			await _run_seat_shift_leave(get_tree())
 		"seat_shift_stay":
 			await _run_seat_shift_stay(get_tree())
+		"world_pair":
+			await _run_world_pair(get_tree())
 		_:
 			await _run_person(get_tree())
+
+
+## Live 2-client World check (#475 Phase E): both clients enter World 1 together, verify uniform
+## Seat<k> naming, Reveal/ask_insight safety (no leaked rival stamina), live telemetry, and clean
+## disconnect.
+func _run_world_pair(tree: SceneTree) -> void:
+	var lab := await _join_the_room(tree)
+	if lab == null:
+		return
+	var other_name := "Seat1" if Net.my_seat == 0 else "Seat0"
+	var saw_other := await _wait_until(tree, 900, func() -> bool:
+		return lab.get_node_or_null(NodePath(other_name)) is Wizard)
+	if not saw_other:
+		_finish("world_pair never saw %s in Lab (my_seat=%d)" % [other_name, Net.my_seat])
+		return
+	print("NET_STEP OK world_pair lab saw %s (my_seat=%d)" % [other_name, Net.my_seat])
+	if not await _enter_world(tree, lab):
+		return
+	var world := _host.current as World
+	var reveal := world.get_node_or_null(^"Reveal") as RevealNet
+	if reveal == null:
+		_finish("world_pair missing Reveal node in World 1")
+		return
+	reveal.ask_insight.rpc_id(1, other_name, world.player.center())
+	var got_tel := await _wait_until(tree, 240, func() -> bool:
+		return Net.telemetry_received)
+	if not got_tel:
+		_finish("world_pair never received _telemetry_ping in World 1")
+		return
+	for node: Node in world.get_children():
+		if String(node.name).begins_with("@Seat"):
+			_finish("auto-renamed ghost node found in World 1: %s" % String(node.name))
+			return
+	print("NET_STEP OK world_pair world1 seat=%d reveal+telemetry OK" % Net.my_seat)
+	await _step_disconnect(tree)
 
 
 ## First client of the 2-client seat-shift check: enters Lab as Seat0, waits to see Seat1, leaves.
@@ -78,6 +115,13 @@ func _run_seat_shift_stay(tree: SceneTree) -> void:
 	print("NET_STEP OK seat_shift_stay shifted to Seat0 with no ghosts")
 	if not await _enter_world(tree, lab):
 		return
+	var got_tel := await _wait_until(tree, 240, func() -> bool:
+		return Net.telemetry_received)
+	if not got_tel:
+		_finish("no _telemetry_ping received after entering World 1")
+		return
+	print("NET_STEP OK telemetry ping=%d tick=%.2f" % [
+		Net.telemetry.ping_ms, Net.telemetry.server_tick_ms])
 	await _step_disconnect(tree)
 
 

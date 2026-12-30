@@ -510,6 +510,12 @@ func _stepped_in(rating: float) -> void:
 	if not Net.is_host():
 		return
 	var who := multiplayer.get_remote_sender_id()
+	if Net.dedicated and who > 0 and not Net.abuse.allow_rpc(
+		who, "stepped_in", Time.get_ticks_msec(), 8, 2000
+	):
+		var uid := String(Net.connections[who]["uuid"]) if Net.connections.has(who) else str(who)
+		Net.event_log.record("rate_limited", {"uuid": uid, "rpc": "stepped_in"})
+		return
 	if Net.dedicated and who != 0:
 		var wname := WizardNet.name_for(who)
 		var wizard := get_node_or_null(wname) as Wizard if wname != "" else null

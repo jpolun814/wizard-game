@@ -35,13 +35,6 @@ const TOO_SLOW := "You took too long to join."
 const ROCK_REACH := 1500.0  # px: the boulders a person is told of are the ones this near them
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
-## Where the machine that keeps the game stores the logs sent to it. It is not the folder a person's
-## own recording is made in (user://play_logs), so a
-## machine that hosts and plays at once never deletes what it keeps.
-const LOG_DIR := "user://received_logs"
-const LOG_MAX_BYTES := 6 * 1024 * 1024
-const LOG_MAX_FILES := 3000
-
 ## The people in the game, by peer id, in the order they came. On the server only: peer 1 (the
 ## server itself) never occupies a seat, so all SEATS (8) are available to humans. A person who
 ## leaves during a match leaves a 0 in their seat, so nobody else's seat changes; the waiting room
@@ -89,6 +82,10 @@ var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one 
 ## On a person's machine, once their own wizard has fallen: [the name of the wizard the server gives
 ## them the view of, where it is] (empty while they live).
 var watching: Array = []
+var event_log := ServerEventLog.new()
+var abuse := NetAbuse.new()
+var telemetry := NetTelemetry.new()
+var telemetry_received := false
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _local_child := LocalServer.new()
 var _refusal := ""  # why the host turned away or dropped this machine; outlives the drop
@@ -100,9 +97,6 @@ var _telling := false
 var _roster_news := false
 var _upnp: UPNP
 var _upnp_thread: Thread
-# the name a log was sent under -> where it lies on this machine, until the one that keeps it says
-# it has it
-var _logs_sent := {}
 var _gates := NetInput.Gates.new()
 var _ticks := 0
 var _lines := {}  # on the server: peer -> NetSnapshot.Line, what that person has been sent
@@ -111,6 +105,7 @@ var _latest_snap_tick := 0  # newest snapshot server tick received on this clien
 var _interp_tick := 0.0  # client render clock in server ticks (trails by DELAY_TICKS)
 var _sent_bytes := 0
 var _sent_count := 0
+var _high_ping_shown := false
 # the newest record of this person's that has been sent on the reliable line (see NetInput.due)
 var _sure_tick := 0
 
@@ -148,6 +143,8 @@ func _ready() -> void:
 ## if the port is taken.
 func _start_dedicated() -> void:
 	Engine.max_fps = 60  # (a window-less game would otherwise run flat out)
+	if not local_server:
+		event_log.open()
 	var error := host()
 	if error != OK:
 		print("server: could not open port %d (error %d)" % [_port(), error])
@@ -170,37 +167,13 @@ func _start_dedicated() -> void:
 	_the_host().go("res://scenes/lab.tscn")
 
 
-## Asks the home router to send the game port to this machine (UPnP), so friends outside the house
-## can join without any setting changed
-## on the router, and prints the address to give them. Not every router allows it, and a line that
-## shares one address between many
-## houses (carrier-grade NAT) cannot be reached this way: the lines it prints say which. Runs on a
-## thread: finding a router takes seconds.
 func _open_the_router() -> void:
-	var upnp := UPNP.new()
-	var found := upnp.discover()
-	if (found != UPNP.UPNP_RESULT_SUCCESS or upnp.get_gateway() == null
-			or not upnp.get_gateway().is_valid_gateway()):
-		print(
-			("server: no router answered the UPnP call (error %d): "
-			+ "the router may have it switched off") % found
-		)
-		return
-	var mapped := upnp.add_port_mapping(_port(), _port(), "Wizard game", "UDP")
-	if mapped != UPNP.UPNP_RESULT_SUCCESS:
-		print("server: the router refused to open port %d (error %d)" % [_port(), mapped])
-		return
-	_upnp = upnp
-	var address := upnp.query_external_address()
-	print("server: port %d is open on the router. Join at %s:%d" % [_port(), address, _port()])
-	print(
-		"server: (if that address starts with 10., 100.64 to 100.127, 172.16 to 172.31 or 192.168., "
-		+ "the line is shared and it will not work from outside)"
-	)
+	_upnp = NetAddresses.open_upnp(_port())
 
 
 func _exit_tree() -> void:
 	_local_child.stop()
+	event_log.close()
 	# The logs' thread must be waited for before the game ends: the recorders' logs are packed on it
 	# when a world is left (on the pool, a task not waited for at shutdown made the window hang when
 	# it was closed, 2026-12-11; a headless run does not show it). This autoload leaves the tree
@@ -232,6 +205,8 @@ func host() -> Error:
 	connections = {}
 	queues = {}
 	_gates = NetInput.Gates.new()
+	abuse = NetAbuse.new()
+	telemetry.reset()
 	_ticks = 0
 	NetLeaving.drop_all(self)  # (the last game's line may still hold the port)
 	var enet := ENetMultiplayerPeer.new()
@@ -354,6 +329,7 @@ func leave() -> void:
 	connections = {}
 	queues = {}
 	_gates = NetInput.Gates.new()
+	abuse = NetAbuse.new()
 	# what the last game's server told this machine, or what this machine told its people: a tick or
 	# a peer number (the host is always 1) says something else in the next game
 	_held = NetSnapshot.Held.new()
@@ -364,6 +340,10 @@ func leave() -> void:
 	watching = []
 	_fall_told = null
 	looks = NetLooks.new(self)
+	_ticks = 0
+	telemetry.reset()
+	telemetry_received = false
+	_high_ping_shown = false
 	_sent_bytes = 0
 	_sent_count = 0
 	scene = ""
@@ -395,6 +375,9 @@ func _said_style(look: String) -> void:
 	if not WizardLook.is_look(look):
 		return
 	var sender := multiplayer.get_remote_sender_id()
+	if is_host() and sender > 0 and not abuse.allow_rpc(sender, "style", Time.get_ticks_msec()):
+		event_log.record("rate_limited", {"uuid": _uuid_of(sender), "rpc": "style"})
+		return
 	looks.chose(sender, look)
 	if is_host():
 		var seat := seat_of(sender)
@@ -500,61 +483,12 @@ func send(node: Node, method: StringName, args: Array = []) -> void:
 		node.callv(&"rpc_id", [peer, method] + args)
 
 
-# --- Play logs (see MatchRecorder and JsonLog)
-# -------------------------------------------------------------------------------------
-
-
-## Sends a finished play log (already packed) to the machine that keeps the game, and deletes the
-## local file once that machine says it has it.
-func send_play_log(name: String, packed: PackedByteArray, local_path: String) -> void:
-	if not online():
-		return
-	if is_host():  # this machine keeps the game: it keeps its own log too, in the folder for kept logs
-		if _keep_play_log(name, packed, my_id()):
-			DirAccess.remove_absolute(local_path)
-		return
-	_logs_sent[name] = local_path
-	_receive_play_log.rpc_id(1, name, packed)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _receive_play_log(name: String, packed: PackedByteArray) -> void:
-	if not is_host():
-		return
-	var sender := multiplayer.get_remote_sender_id()
-	if _keep_play_log(name, packed, sender):
-		_play_log_kept.rpc_id(sender, name)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _play_log_kept(name: String) -> void:
-	if _logs_sent.has(name):
-		DirAccess.remove_absolute(_logs_sent[name])
-		_logs_sent.erase(name)
-
-
-## Writes a received log into LOG_DIR, as a file of the machine that sent it, and says whether the
-## sender may let its copy go: not when the log could not be written. Too large a log, or too many,
-## are thrown away (and the sender still lets them go).
-func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> bool:
-	if packed.size() > LOG_MAX_BYTES:
-		return true
-	DirAccess.make_dir_recursive_absolute(LOG_DIR)
-	var dir := DirAccess.open(LOG_DIR)
-	var error := DirAccess.get_open_error()
-	if dir != null:
-		if dir.get_files().size() >= LOG_MAX_FILES:
-			return true
-		error = SafeFile.write("%s/peer%d_%s" % [LOG_DIR, sender,
-			name.get_file().validate_filename()], packed)
-	if error != OK:
-		push_warning("a play log could not be kept (%s): its sender keeps it" % error_string(error))
-	return error == OK
-
-
 @rpc("any_peer", "call_remote", "reliable")
 func _said_scene(name: String, coming_in: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
+	if is_host() and sender > 0 and not abuse.allow_rpc(sender, "scene", Time.get_ticks_msec()):
+		event_log.record("rate_limited", {"uuid": _uuid_of(sender), "rpc": "scene"})
+		return
 	if dedicated and sender != 1 and not _known_scene(name):
 		return
 	_scenes[sender] = name
@@ -619,33 +553,33 @@ func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 ## gets a hidden id and is logged with its address.
 func _on_hello(peer: int, data: PackedByteArray) -> void:
 	var scene_mp := multiplayer as SceneMultiplayer
+	var ip := _address_of(peer)
+	if not local_server and not abuse.allow_connect(ip, Time.get_ticks_msec()):
+		event_log.record("connect_rate_limited", {"ip": ip})
+		scene_mp.disconnect_peer(peer)
+		return
 	if not NetJoin.accepts(data):
-		print("server: refused a connection from %s (not this protocol)" % _address_of(peer))
+		print("server: refused a connection from %s (not this protocol)" % ip)
 		scene_mp.send_auth(peer, NetJoin.REFUSED.to_utf8_buffer())
 		return
 	if not _open:
-		print("server: refused a connection from %s (match already started)" % _address_of(peer))
+		print("server: refused a connection from %s (match already started)" % ip)
 		scene_mp.send_auth(peer, NetJoin.STARTED.to_utf8_buffer())
 		return
-	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
-	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
+	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": ip}
+	event_log.record("connect", {"uuid": connections[peer]["uuid"], "ip": ip})
+	print("server: connected %s from %s" % [connections[peer]["uuid"], ip])
 	scene_mp.send_auth(peer, NetJoin.welcome().to_utf8_buffer())
 	scene_mp.complete_auth(peer)
 	_gates.of(peer)
 
 
-## Gives the machine at the other end of a line time to build a world (SILENT_MS).
 func _be_patient_with(peer: int) -> void:
-	var line := multiplayer.multiplayer_peer
-	if line is ENetMultiplayerPeer:
-		(line as ENetMultiplayerPeer).get_peer(peer).set_timeout(0, SILENT_MS, SILENT_MS)
+	NetTelemetry.prepare_peer(multiplayer.multiplayer_peer, peer, SILENT_MS)
 
 
-## The address a connection came from, for the server log. Empty when the peer is not over ENet.
 func _address_of(peer: int) -> String:
-	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-		return (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer).get_remote_address()
-	return ""
+	return NetTelemetry.address_of(multiplayer.multiplayer_peer, peer)
 
 
 ## The server tick the client's entity interpolation buffer samples at (delayed by
@@ -661,6 +595,9 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	if online() and not is_host():
+		if _ticks % 60 == 0:
+			telemetry.sample_client(multiplayer.multiplayer_peer)
+		_ticks += 1
 		if _latest_snap_tick > 0:
 			var target := maxf(float(_latest_snap_tick - NetSnapshot.DELAY_TICKS), 0.0)
 			if absf(_interp_tick - target) > float(NetSnapshot.DELAY_TICKS * 2):
@@ -681,6 +618,25 @@ func _physics_process(delta: float) -> void:
 	if not dedicated:
 		return
 	_ticks += 1
+	if _ticks % 60 == 0:
+		telemetry.server_tick_ms = (
+			float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+		)
+		var now_ms := Time.get_ticks_msec()
+		for peer: int in connections.keys():
+			var rtt := NetTelemetry.rtt_of(multiplayer.multiplayer_peer, peer)
+			var status := telemetry.check_peer_ping(peer, rtt, now_ms)
+			if status == "warn":
+				event_log.record("high_ping_warn", {"uuid": connections[peer]["uuid"], "rtt_ms": rtt})
+				_telemetry_ping.rpc_id(peer, telemetry.server_tick_ms, true)
+			elif status == "high":
+				_telemetry_ping.rpc_id(peer, telemetry.server_tick_ms, true)
+			elif status == "kick":
+				event_log.record("high_ping_kick", {"uuid": connections[peer]["uuid"], "rtt_ms": rtt})
+				kick(peer, "sustained ping over %d ms (%d ms)" % [NetTelemetry.HIGH_PING_MS, rtt],
+					"Connection lost: high ping.")
+			else:
+				_telemetry_ping.rpc_id(peer, telemetry.server_tick_ms, false)
 	if _ticks % NetSnapshot.SEND_EVERY != 0:
 		return
 	var persons := {}
@@ -747,6 +703,35 @@ func _physics_process(delta: float) -> void:
 			/ maxf(float(persons.size()), 1.0)])
 		_sent_bytes = 0
 		_sent_count = 0
+
+
+func _uuid_of(peer: int) -> String:
+	return String(connections[peer]["uuid"]) if connections.has(peer) else str(peer)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _report_snap(ack: int, gap_px: float, differed: String) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if not is_host() or not connections.has(sender) or not is_finite(gap_px):
+		return
+	if not abuse.allow_rpc(sender, "client_snap", Time.get_ticks_msec(), 10, 2000):
+		return
+	event_log.record("client_snap", {"uuid": _uuid_of(sender), "ack": ack,
+		"gap_px": snappedf(gap_px, 0.01), "differed": differed.left(128)})
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _telemetry_ping(tick_ms: float, high_ping: bool) -> void:
+	telemetry_received = true
+	telemetry.server_tick_ms = maxf(tick_ms, 0.0)
+	if high_ping and not _high_ping_shown:
+		_high_ping_shown = true
+		var shown := _the_host()
+		if shown != null and shown.current is Arena:
+			(shown.current as Arena).hud.show_message(
+				"High ping — unstable connection", Color("#ffb347"))
+	elif not high_ping:
+		_high_ping_shown = false
 
 
 ## The person's wizard, by its peer id, in the match on show here (null when there is none yet).
@@ -825,8 +810,11 @@ func _receive_snapshot(packet: PackedByteArray) -> void:
 @rpc("any_peer", "call_remote", "unreliable")
 func _receive_snapshot_ack(tick: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if is_host() and _lines.has(sender):
-		(_lines[sender] as NetSnapshot.Line).ack(tick)
+	if not is_host() or not _lines.has(sender):
+		return
+	if not abuse.allow_rpc(sender, "snap_ack", Time.get_ticks_msec(), 60, 1000):
+		return
+	(_lines[sender] as NetSnapshot.Line).ack(tick)
 
 
 ## A joined person's input records, sent in each packet. Only the server takes them: a machine that
@@ -854,7 +842,10 @@ func _take_records(packet: PackedByteArray, sure: bool) -> void:
 		return
 	var records: Variant = NetInput.decode(packet)
 	if records == null:
+		event_log.record("malformed_packet", {"uuid": connections[sender]["uuid"]})
 		print("server: ignored a malformed input packet from %s" % connections[sender]["uuid"])
+		if abuse.add_malformed_strike(sender):
+			kick(sender, "too many malformed input packets")
 		return
 	var queue := NetInput.queue_in(queues, sender)
 	if is_here(sender):  # (keys pressed in another scene do not move their wizard in this one)
@@ -880,6 +871,7 @@ func _send_records(recent: Array) -> void:
 ## nothing of a peer it is told to drop, so the leaving is done here.
 func kick(peer: int, why: String, shown := "") -> void:
 	if connections.has(peer):
+		event_log.record("kick", {"uuid": connections[peer]["uuid"], "reason": why})
 		print("server: disconnected %s: %s" % [connections[peer]["uuid"], why])
 	if shown != "" and roster.has(peer):
 		_kicked.rpc_id(peer, shown)
@@ -905,9 +897,12 @@ func _on_peer_disconnected(peer: int) -> void:
 	looks.forget(peer)
 	queues.erase(peer)
 	_gates.forget(peer)
+	abuse.forget(peer)
+	telemetry.forget(peer)
 	_lines.erase(peer)
 	interest.forget(peer)
 	if connections.has(peer):
+		event_log.record("disconnect", {"uuid": connections[peer]["uuid"]})
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)
 	if local_server and is_host() and connections.is_empty():

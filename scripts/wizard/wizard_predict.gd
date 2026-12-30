@@ -144,3 +144,6 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> void:
 		w.reset_physics_interpolation()
 		print("client: snapped %.2f px at input %d, differed: %s" % [gap, ack,
 			", ".join(PackedStringArray(differed))])
+		if Net.online() and not Net.is_host() and gap >= POSITION_ROOM:
+			Net.rpc_id(1, &"_report_snap", ack, gap,
+				", ".join(PackedStringArray(differed)).left(128))

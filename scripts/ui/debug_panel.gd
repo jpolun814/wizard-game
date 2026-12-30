@@ -8,6 +8,8 @@ extends CanvasLayer
 var arena: Arena
 var panel: PanelContainer
 var _world_buttons: Array[Button] = []
+var _net_label: Label
+var _net_poll := 0.0
 
 
 func _ready() -> void:
@@ -35,6 +37,10 @@ func _ready() -> void:
 		note.text = "Cheats disabled online."
 		note.add_theme_font_size_override("font_size", 12)
 		column.add_child(note)
+		_net_label = Label.new()
+		_net_label.add_theme_font_size_override("font_size", 12)
+		column.add_child(_net_label)
+		_refresh_net_stats()
 		return
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -208,3 +214,23 @@ func _summon(kind: String) -> void:
 func _refill() -> void:
 	arena.player.max_stamina = arena.player.MAX_STAMINA
 	arena.player.stamina = arena.player.max_stamina
+
+
+func _process(delta: float) -> void:
+	if _net_label == null or not visible:
+		return
+	_net_poll -= delta
+	if _net_poll <= 0.0:
+		_net_poll = 0.5
+		_refresh_net_stats()
+
+
+func _refresh_net_stats() -> void:
+	if _net_label == null:
+		return
+	_net_label.text = "Ping: %d ms | Tick: %.1f ms | Up/Down: %d/%d B/s" % [
+		Net.telemetry.ping_ms,
+		Net.telemetry.server_tick_ms,
+		Net.telemetry.sent_bytes,
+		Net.telemetry.received_bytes,
+	]

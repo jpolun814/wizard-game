@@ -19,9 +19,6 @@ const DEFAULTS := {
 	"skip_opening": false, "skip_ending": false,
 	# the small fps counter in the corner (K turns it on and off; see PerfRecorder)
 	"perf_counter": false,
-	# after a match in a network game, how this person played is sent to the machine that keeps the
-	# game (see MatchRecorder)
-	"share_logs": true,
 	# write match & performance logs during real matches (on by default; turn off on slower PCs)
 	"record_logs": true,
 	# the level the person last set on the waiting room's wall of crystals, so it is there when they

@@ -36,7 +36,6 @@ func _ready() -> void:
 	column.add_child(_heading("Match", 22))
 	column.add_child(_row("Server address", _line_edit("server_address", "Automatic (local server)")))
 	column.add_child(_row("Record play logs", _toggle("record_logs")))
-	column.add_child(_row("Share play logs", _toggle("share_logs")))
 	column.add_child(_heading("Cut-scenes", 22))
 	column.add_child(_row("Skip the opening", _toggle("skip_opening")))
 	column.add_child(_row("Skip the ending", _toggle("skip_ending")))

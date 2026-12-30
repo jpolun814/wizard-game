@@ -73,7 +73,7 @@ func test_two_who_leave_in_the_same_moment_are_told_nothing() -> void:
 		friend.enter_scene("lab")
 	await wait_until(func() -> bool: return Net.peers_here().size() == 3, 5.0)
 	# (what a scene does when its people change: it tells those in it)
-	var tell := func() -> void: Net.send(Net, &"_play_log_kept", ["none"])
+	var tell := func() -> void: Net.send(Net, &"_telemetry_ping", [1.0, false])
 	Net.scenes_changed.connect(tell)
 	for friend: Node in friends.slice(0, 2):
 		friend.multiplayer.multiplayer_peer.close()

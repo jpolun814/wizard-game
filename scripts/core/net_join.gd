@@ -83,7 +83,9 @@ extends RefCounted
 ## `watch_hud`; wizard MultiplayerSynchronizer removed; turret shots replicate via Mob._shot_at.
 ## 22 (2026-12-29): #475 review fixes: added Net._said_seat_style, Lab._ready_ack, Arena._node_gone.
 ## 23 (2026-12-29): Phase D (#475): added Net._set_local_pause and Net._shutdown_local.
-const PROTOCOL := 23
+## 24 (2026-12-29): Phase E (#475): removed Net._receive_play_log, Net._play_log_kept, and
+## Wizard._log_blow; added Net._telemetry_ping, Net._report_snap, server logging, abuse hardening.
+const PROTOCOL := 24
 const REFUSED := "update the game"
 const STARTED := "A match has already started."
 const OK_SERVER := "ok, dedicated server"
