@@ -427,7 +427,7 @@ func _write_cast(id: int, spell: String, targeting: String, origin: Vector2, aim
 ## The ground's outline, so that a replay can draw it: every 32 px tile of the world that is solid
 ## at its middle, written as runs along each row.
 func _terrain() -> void:
-	var ground = arena.call("ground") if arena.has_method("ground") else null
+	var ground: Terrain = (arena as Arena).terrain() if arena is Arena else null
 	if not ground is Terrain or (arena as Arena).gen.world_size.x <= 0:
 		return
 	var width := (arena as Arena).gen.world_size.x
