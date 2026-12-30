@@ -322,8 +322,12 @@ func _page_sacrificed(wizard_name: String, page: String) -> void:
 		return
 	wizard.mending.give_at_once(Ledger.SACRIFICE_HEAL)
 	Sfx.cue("spellbook", "book_close", wizard.center(), -4.0)
-	if self is World and (self as World).void_portal != null:
-		(self as World).void_portal.add_to_void(page, removed)
+	if (not Net.online() or Net.is_host()) and self is World and (self as World).cauldron != null:
+		var pot := (self as World).cauldron
+		var from := wizard.center()
+		pot.launch_sacrifice(wizard_name, wizard.get_instance_id(), page, removed, from)
+		Net.send(self, &"_cauldron_feed",
+			[wizard_name, wizard.get_instance_id(), page, removed, from])
 	MatchRecorder.event(self, "sacrifice",
 		{"id": wizard.get_instance_id(), "page": page, "copies": removed})
 	if wizard == player and spellbook != null:

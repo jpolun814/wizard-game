@@ -55,7 +55,7 @@ var pages := WorldPages.new(self)
 var match_end := MatchEnd.new(self)
 var stages := WorldStages.new(self)
 var safe_spot := Vector2.ZERO  # the last place the wizard stood on firm ground
-var void_portal: VoidPortal
+var cauldron: Cauldron
 var _ponds := []
 var _nav_waiting := false
 # the tiles of the ground that pits have taken away, so the map of the ways can be made again
@@ -93,9 +93,10 @@ func _seed_of_place() -> int:
 
 
 func _ready() -> void:
-	void_portal = VoidPortal.new(self)
-	void_portal.name = "VoidPortal"
-	add_child(void_portal)
+	cauldron = Cauldron.new(self)
+	cauldron.name = "Cauldron"
+	cauldron.visible = false
+	add_child(cauldron)
 	if not await building.run(_build_steps()):
 		return
 	if Net.online():
@@ -104,8 +105,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if void_portal != null:
-		void_portal.clear()
+	if cauldron != null:
+		cauldron.clear()
 	if _gen != null:
 		_gen.wait()
 	_finish_leaps()
@@ -382,6 +383,10 @@ func _finish_encounter() -> void:
 	else:
 		state.stats.carry_on(player, state)
 	_hang_swing_stairs()
+	if cauldron != null and (not Net.online() or Net.is_host()):
+		var spot := cauldron.pick_spot()
+		cauldron.place_at(spot)
+		Net.send(self, &"_cauldron_place", [spot])
 	_dark = CanvasModulate.new()  # under the ground it is dark; only fire and the flare light the way
 	_dark.add_to_group("darkness")
 	add_child(_dark)
@@ -490,15 +495,47 @@ func _lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: St
 
 
 @rpc("authority", "call_remote", "reliable")
-func _open_void_portal(spot: Vector2) -> void:
-	if void_portal != null:
-		void_portal.open_at(spot)
+func _cauldron_place(spot: Vector2) -> void:
+	if cauldron != null:
+		cauldron.place_at(spot)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _erupt_void_portal(launches: Array) -> void:
-	if void_portal != null:
-		void_portal.erupt(launches)
+func _cauldron_feed(wizard_name: String, wizard_id: int, page: String, copies: int,
+		from: Vector2) -> void:
+	if cauldron != null:
+		cauldron.launch_sacrifice(wizard_name, wizard_id, page, copies, from)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cauldron_arrive(page: String, copies: int) -> void:
+	if cauldron != null:
+		cauldron.on_page_arrived(page, copies)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cauldron_intercept(wizard_name: String, page: String, copies: int, at: Vector2) -> void:
+	if cauldron != null:
+		var catcher := get_node_or_null(NodePath(wizard_name)) as Wizard
+		cauldron.on_page_intercepted(catcher, page, copies, at)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cauldron_release(pickup_name: String, page: String, copies: int) -> void:
+	if cauldron != null:
+		cauldron.release_page(pickup_name, page, copies)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cauldron_sink() -> void:
+	if cauldron != null:
+		cauldron.sink_active()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cauldron_taken(wizard_id: int) -> void:
+	if cauldron != null:
+		cauldron.mark_taken(wizard_id)
 
 
 ## The first world is entered by falling out of a portal that opens in the air over where the wizard

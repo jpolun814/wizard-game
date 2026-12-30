@@ -50,7 +50,7 @@ extends Node
 ## anything thrown or cast that travels)
 ## snapshot everything lasting and every page lying about, every few seconds, so a reader can start
 ## anywhere
-##   dig, walls, douse, astray   written by those who call `event`
+##   dig, walls, douse, astray, cauldron   written by those who call `event`
 ##   end          the world is over
 
 const BUDGET := 400 * 1024 * 1024
@@ -66,7 +66,7 @@ const OBJECT_GROUPS := ["mobs", "clouds", "rocks", "fires", "lasting", "pages", 
 # second while a heal lasts, which pushed everything else out, and what began one is a cast or a
 # chant.)
 const RECENT_KINDS := ["cast", "hit", "fall", "page", "chant", "misfire", "portal", "dig",
-	"douse", "walls"]
+	"douse", "walls", "cauldron"]
 const RECENT_KEEP := 3
 
 ## True where a benchmark or an AI tool wants a recording (the game itself records only matches

@@ -1,6 +1,6 @@
 extends GutTest
 
-## Unit tests for #468: soft cap, overload curve, Sacrifice removal, VoidPortal queueing/clearing,
+## Unit tests for #468 / #478: soft cap, overload curve, Sacrifice removal, Cauldron brewing,
 ## and familiar odds bump.
 
 
@@ -52,40 +52,71 @@ func test_sacrifice_removes_all_copies_and_allows_last_spell() -> void:
 	assert_eq(SpellbookCap.sacrifice(ledger, "Ignite"), 0)
 
 
-func test_void_portal_merges_and_clears() -> void:
-	var vp := VoidPortal.new(null)
-	assert_eq(vp.state, VoidPortal.IDLE)
-	assert_eq(vp.stack_count(), 0)
+func test_cauldron_merges_brews_and_clears() -> void:
+	var pot := Cauldron.new(null)
+	assert_eq(pot.state, Cauldron.COLD)
+	assert_eq(pot.stack_count(), 0)
 
-	vp.add_to_void("Ignite", 4)
-	assert_eq(vp.state, VoidPortal.WAITING)
-	assert_eq(vp.timer, VoidPortal.WAIT_SECONDS)
-	assert_eq(vp.stack_count(), 1)
+	pot.add_to_pot("Ignite", 4)
+	assert_eq(pot.state, Cauldron.SIMMERING)
+	assert_eq(pot.timer, Cauldron.SIMMER_SECONDS)
+	assert_eq(pot.stack_count(), 1)
+	assert_eq(pot.copies_of("Ignite"), 4)
 
-	vp.add_to_void("Ignite", 2)
-	assert_eq(vp.stack_count(), 1)
+	pot.add_to_pot("Ignite", 2)
+	assert_eq(pot.stack_count(), 1)
+	assert_eq(pot.copies_of("Ignite"), 6)
 
-	vp.state = VoidPortal.OPEN
-	vp.timer = 7.5
-	vp.add_to_void("chant:rift", 1)
-	assert_eq(vp.stack_count(), 2)
-	assert_eq(vp.timer, 7.5)
+	var brewed := pot.brew_next()
+	assert_eq(String(brewed["page"]), "Ignite")
+	assert_eq(int(brewed["copies"]), 7, "brewing must release copies + 1")
+	assert_eq(pot.stack_count(), 0)
 
-	vp.clear()
-	assert_eq(vp.state, VoidPortal.IDLE)
-	assert_eq(vp.stack_count(), 0)
-	vp.free()
+	pot.clear()
+	assert_eq(pot.state, Cauldron.COLD)
+	assert_eq(pot.stack_count(), 0)
+	pot.free()
 
 
-func test_void_portal_open_stays_in_arrow_group() -> void:
-	var vp := VoidPortal.new(null)
-	add_child_autofree(vp)
-	vp.open_at(Vector2(120.0, 240.0))
-	assert_eq(vp.state, VoidPortal.OPEN)
-	assert_true(vp.is_in_group(&"void_portals"),
-		"open portal must stay in void_portals for EdgeArrows")
-	vp.clear()
-	assert_false(vp.is_in_group(&"void_portals"))
+func test_cauldron_sink_reabsorbs_and_levels_again() -> void:
+	var pot := Cauldron.new(null)
+	add_child_autofree(pot)
+	pot.add_to_pot("chant:rift", 1)
+	var first := pot.brew_next()
+	assert_eq(int(first["copies"]), 2, "1 copy in -> 2 out")
+
+	pot.release_page(String(first["name"]), String(first["page"]), int(first["copies"]))
+	assert_eq(pot.state, Cauldron.HOVERING)
+	assert_eq(pot.timer, Cauldron.HOVER_SECONDS)
+	assert_eq(pot.active_page, "chant:rift")
+	assert_eq(pot.active_copies, 2)
+
+	pot.sink_active()
+	assert_eq(pot.state, Cauldron.SIMMERING)
+	assert_eq(pot.timer, Cauldron.SIMMER_SECONDS)
+	assert_eq(pot.active_page, "")
+	assert_eq(pot.copies_of("chant:rift"), 2)
+
+	var second := pot.brew_next()
+	assert_eq(int(second["copies"]), 3, "sunk level-2 page brews to 3 next release")
+
+
+func test_cauldron_mark_taken_transitions_cleanly() -> void:
+	var pot := Cauldron.new(null)
+	add_child_autofree(pot)
+	pot.add_to_pot("Ignite", 1)
+	pot.add_to_pot("chant:rift", 2)
+	var brewed := pot.brew_next()
+	pot.release_page(String(brewed["name"]), String(brewed["page"]), int(brewed["copies"]))
+	assert_eq(pot.state, Cauldron.HOVERING)
+	pot.mark_taken(42)
+	assert_eq(pot.state, Cauldron.SIMMERING, "one stack still remains so cauldron keeps simmering")
+	assert_eq(pot.active_page, "")
+
+	var last := pot.brew_next()
+	pot.release_page(String(last["name"]), String(last["page"]), int(last["copies"]))
+	pot.mark_taken(42)
+	assert_eq(pot.state, Cauldron.COLD, "empty pot goes cold after last hovering page is taken")
 
 
 func test_chant_short_covers_every_ritual() -> void:

@@ -9,6 +9,9 @@ extends Node2D
 
 ## How far the outer halo of a page reaches (px): its light is seen from the edge of the
 ## screen when it lies this far past it (an AI wizard looks no farther).
+## Emitted when a wizard reads this pickup (`reader_id` is the wizard's instance id, or 0).
+signal picked_up(wizard_id: int)
+
 const GLOW_REACH := 150.0
 # How high its middle floats over the floor: low enough that a standing wizard's head meets every
 # kind of it (the jungle's floor is mud from end to end, and nobody jumps out of mud).
@@ -397,6 +400,7 @@ func take(ledger: Ledger, names: Array = []) -> String:
 	if reader_body != null:
 		ArcaneFx.burst_sparks(get_parent(), reader_body.center(), _color, 10, 56.0, 0.55, 4.6,
 			-22.0, 8)
+	picked_up.emit(reader_id)
 	queue_free()
 	# (a sealed pickup whose bag ran out holds nothing to give: it is taken all the same, and says so
 	# as "")
