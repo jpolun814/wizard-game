@@ -9,9 +9,9 @@ extends RefCounted
 ##
 ## Where they lie: three lie in the open near the start, the rest spread through the world.
 
-## What every wizard starts with: one spell to attack, one to move, one to defend and one way to
-## heal, each drawn by chance from its own list, and the
-## incantation of the rift. Every spell in these lists works alone.
+## What every wizard starts with: one spell to attack, one to move, one to defend, one way to
+## heal, and one non-healing incantation, each drawn by chance from its own list. Every spell in
+## these lists works alone.
 ## The attacks a wizard can start with (see deal): the ones that are worth a first page alone.
 ## Harsher spells (Supernova, Flaming Sphere) and weaker ones
 ## (Hailstorm, Thorn Whip) are found, not dealt.
@@ -32,8 +32,11 @@ const HEALS := ["chant:mending", "chant:rest", "chant:recovery", "chant:stitch",
 ## What a wizard is dealt of each kind, in the order of the lists in `deal`: an attack, a way to
 ## move, a defense and a heal.
 const EACH := [1, 1, 1, 1]
-## The incantation every wizard starts with, whatever else: the Rift.
-const CHANTS := ["chant:rift"]
+## The non-healing incantations a wizard may start with, one dealt to each. Healing chants belong
+## in HEALS (or are found, not dealt) so no wizard starts with two of the same one.
+const CHANTS := ["chant:minimap", "chant:insight", "chant:boundless", "chant:double_jump",
+	"chant:rift", "chant:haste", "chant:deep_breath", "chant:dowsing", "chant:scrying_eye",
+	"chant:darkvision"]
 ## The spells that light the dark, by the game's own lighting: four that are a light (a Flare, a
 ## Glowcap, a Moonbeam, Dancing Lights), Fire Breath (it carries a light), and
 ## the three that are a fire (Ignite's ball, a Firewall, a Flaming Sphere), since `World` lights
@@ -249,9 +252,12 @@ static func deal(seed_value: int, wizards: int, each := EACH, first_biome := "")
 			if (not (hands[k] as Array).any(func(page: String) -> bool: return LIGHT_MAKERS.has(page))
 					and not free.is_empty()):
 				hands[k].append(free.pop_front())
+	var chants := CHANTS.duplicate()
+	_shuffle(chants, rng)
 	var out: Array[Ledger] = []
-	for starters: Array in hands:
-		starters.append_array(CHANTS)
+	for k in hands.size():
+		var starters: Array = hands[k]
+		starters.append(chants[k % chants.size()])
 		out.append(Ledger.of(starters))
 	return out
 

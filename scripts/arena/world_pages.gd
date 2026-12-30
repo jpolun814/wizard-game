@@ -18,10 +18,10 @@ const CLUSTER_REACH := 30
 var world: World
 
 # The bags of a world (filled by `lay`, emptied by `draw`): its unique pages, and for the first
-# world's starting piles, one bag for each kind of starter (attack, move, defense, heal) and the
-# light pages that were dealt on top of those.
+# world's starting piles, one bag for each kind of starter (attack, move, defense, heal, chant) and
+# the light pages that were dealt on top of those.
 var open_bag: Array[String] = []
-var start_bags: Array = [[], [], [], []]
+var start_bags: Array = [[], [], [], [], []]
 var light_bag: Array[String] = []
 
 
@@ -179,12 +179,12 @@ func _lay_clusters(first: int) -> void:
 		world.add_child(pickup)
 
 
-## A starting pile is sealed "start" and lies fanned; it holds one starter of each kind, the chants,
+## A starting pile is sealed "start" and lies fanned; it holds one starter of each kind, one chant,
 ## and in a dark first world a light (see `draw`).
 func _seal_start(pickup: PagePickup) -> void:
 	pickup.sealed = "start"
 	pickup.fan = true
-	pickup.count = Pages.EACH.size() + Pages.CHANTS.size()
+	pickup.count = Pages.EACH.size() + 1
 	if Pages.DARK_START.has(world.state.biome_built(0)):
 		pickup.count += 1
 
@@ -194,8 +194,8 @@ func _seal_start(pickup: PagePickup) -> void:
 ## light
 ## bag holds the lights dealt on top of those.
 func _fill_start_bags() -> void:
-	var kinds := [Pages.RANGED, Pages.MOVES, Pages.DEFENCES, Pages.HEALS]
-	start_bags = [[], [], [], []]
+	var kinds := [Pages.RANGED, Pages.MOVES, Pages.DEFENCES, Pages.HEALS, Pages.CHANTS]
+	start_bags = [[], [], [], [], []]
 	light_bag = []
 	for ledger: Ledger in Pages.starting_deal(world.state.seed_base, World.WIZARDS,
 			world.state.biome_built(0)):
@@ -233,7 +233,6 @@ func draw(pickup: PagePickup, ledger: Ledger) -> Array[String]:
 			for kind in start_bags.size():
 				starters.append(_take_from(start_bags[kind], school, dice, "starter bag %d" % kind))
 			out.append_array(starters)
-			out.append_array(Pages.CHANTS)
 			# a dark first world's pile needs a light, but only when none of its starters is one (33: "if
 			# none of the four is in LIGHT_MAKERS")
 			var has_light := starters.any(func(page: String) -> bool: return Pages.LIGHT_MAKERS.has(page))

@@ -60,14 +60,21 @@ func test_pages_deal_is_deterministic_and_gives_heals() -> void:
 	var second := Pages.deal(101, 8)
 	assert_eq(first.size(), 8)
 	assert_eq(second.size(), 8)
+	var dealt_chants := {}
 	for seat in 8:
 		assert_eq(first[seat].count(), second[seat].count())
+		assert_eq(first[seat].pages, second[seat].pages)
 		var has_heal := false
 		for heal_page: String in Pages.HEALS:
 			if first[seat].knows(heal_page):
 				has_heal = true
 				break
 		assert_true(has_heal, "Seat %d must start with a heal page" % seat)
+		var chants: Array = first[seat].pages.keys().filter(
+			func(p: String) -> bool: return Pages.CHANTS.has(p))
+		assert_eq(chants.size(), 1, "Seat %d must start with one non-healing chant" % seat)
+		assert_false(dealt_chants.has(chants[0]), "Duplicate starting chant %s" % chants[0])
+		dealt_chants[chants[0]] = true
 
 
 func test_pages_familiar_school_weight_exists() -> void:
