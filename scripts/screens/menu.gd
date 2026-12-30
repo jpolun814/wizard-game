@@ -296,10 +296,7 @@ func _lay_out() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and _joining:
-		Net.leave()
-		_trying_remote = false
-		_set_waiting(false)
-		_status.text = ""
+		_cancel_join()
 
 
 ## The page is open: its inscriptions are written, and the sign of the first is drawn out on the
@@ -520,6 +517,8 @@ func _open_settings() -> void:
 
 func _on_play() -> void:
 	if _joining:
+		Sfx.cue("menu", "click")
+		_cancel_join()
 		return
 	Sfx.cue("menu", "click")
 	var address := str(GameSettings.get_value("server_address")).strip_edges()
@@ -532,6 +531,13 @@ func _on_play() -> void:
 	_start_offline_server("")
 
 
+func _cancel_join() -> void:
+	Net.leave()
+	_trying_remote = false
+	_set_waiting(false)
+	_status.text = ""
+
+
 func _start_offline_server(notice: String) -> void:
 	_trying_remote = false
 	if Net.start_local_server() != OK:
@@ -542,12 +548,13 @@ func _start_offline_server(notice: String) -> void:
 	_set_waiting(true)
 
 
-## While joining, the buttons wait for the answer.
+## While joining, the other buttons wait for the answer; Play becomes Cancel.
 func _set_waiting(waiting: bool) -> void:
 	_joining = waiting
-	for button: Button in [_play, _tutorial, _library, _options]:
+	for button: Button in [_tutorial, _library, _options]:
 		button.disabled = waiting
-	_play.text = "Joining..." if waiting else "Play"
+	_play.disabled = false
+	_play.text = "Cancel" if waiting else "Play"
 
 
 ## The server has given this machine a seat: into the waiting room.

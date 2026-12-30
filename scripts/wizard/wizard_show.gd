@@ -160,8 +160,9 @@ static func animate(w: Wizard, delta: float) -> void:
 	var parts := uses_parts(w)
 	w.releasing = maxf(w.releasing - delta, 0.0)
 	w.hurt_anim = maxf(w.hurt_anim - delta, 0.0)
+	var remote := w.is_likeness() and not WizardNet.is_mine(w)
 	var wanted := "idle"
-	if w.is_likeness():
+	if remote:
 		wanted = w.shown_anim
 	elif parts:
 		w.pose.tick(delta)
@@ -197,8 +198,8 @@ static func animate(w: Wizard, delta: float) -> void:
 		w.sprite.set_frame_and_progress(0, 0.0)  # the same animation again from its first frame
 	w.pose.restart = false
 	w.sprite.speed_scale = 0.0 if set_in_ice else 1.0  # nothing moves inside the ice
-	if not w.is_likeness():
-		# (a likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
+	if not remote:
+		# (a remote likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
 		w.shown_anim = wanted
 	w.sprite.flip_h = WizardStance.turned(w) < 0.0
 	if parts and wanted == "turn" and w.sprite.frame < 1:
@@ -218,8 +219,8 @@ static func animate(w: Wizard, delta: float) -> void:
 		show_or_hide(w)
 	w.sprite.tint(Color(1.0, 0.45, 0.45) if w.flash > 0.0 else Color(1.0, 1.0, 1.0,
 		0.55 if blink else (Wizard.FADE_ALPHA if WizardStatus.is_faded(w) else 1.0)))
-	var glassy := w.marks & Wizard.OBSIDIAN != 0 if w.is_likeness() else w.obsidian_time > 0.0
-	var veiled := w.marks & Wizard.VEILED != 0 if w.is_likeness() else w.veil > 0
+	var glassy := w.marks & Wizard.OBSIDIAN != 0 if remote else w.obsidian_time > 0.0
+	var veiled := w.marks & Wizard.VEILED != 0 if remote else w.veil > 0
 	# black glass with a sheen running over it
 	w.body_material.set_shader_parameter("obsidian", 1.0 if glassy and w.flash <= 0.0 else 0.0)
 	# a wizard under a Crimson Veil is tinted red while it holds

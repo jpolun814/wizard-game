@@ -9,7 +9,7 @@ extends Arena
 ## run when it is touched.
 ## N turns night on and off (for flares and eclipses), and R puts the room back as it was.
 
-const START_COL := -31
+const START_COL := -25
 const LAVA := Vector2i(-24, -16)   # first and last column of the lava pit
 const GAP := Vector2i(-11, -2)     # a dry pit to cross
 const POND := Vector2i(3, 13)      # the pond
@@ -40,12 +40,12 @@ const LEVEL_COL := -37   # the left stone wall (the portal is set in it)
 const LEVEL_COLS := Vector2i(-35, -28)
 ## The waiting room and the spell lab have all seven familiars' bells in a row, to try. They are
 ## endless: bonding uses none up (33_familiars.md).
-## The bells stand on a stone shelf at the height of the magic mirror's slab (owner, 2026-12-14:
-## rule 10 is changed for these two rooms only). The slab is extended left to hold all seven, two
-## columns apart. A wizard gets up to them by casting, so their height is not measured by jumps.
-const SHELF_ROW := -3  # the top row of the slab, the same rows as the mirror's slab
-const SHELF := Vector2i(20, 34)  # the first and last column of the slab's extension
-const BELL_COLS := [21, 23, 25, 27, 29, 31, 33]
+## The bells stand on their own stone shelf raised three tiles above and three columns left of the
+## magic mirror's slab (owner, 2026-12-14 & 2026-12-30: rule 10 is changed for these two rooms only).
+## The player jumps from the mirror's slab up and left to reach them.
+const SHELF_ROW := -6  # the top row of the bells' shelf (3 tiles above the mirror's slab at -3)
+const SHELF := Vector2i(14, 28)  # 15 cols wide, leaving a 3-col gap before the mirror slab (32..38)
+const BELL_COLS := [15, 17, 19, 21, 23, 25, 27]
 
 ## Whether lost maximum stamina grows back by itself. The tutorial turns this off, so a Necromancy
 ## spell's cost is seen and kept.
@@ -89,7 +89,7 @@ func _build_map() -> Variant:
 			cells[Vector2i(col, row)] = ArenaGen.STONE  # a slab overhead, for icicles to hang from
 	for col in range(SHELF.x, SHELF.y + 1):
 		for row in [SHELF_ROW, SHELF_ROW + 1]:
-			cells[Vector2i(col, row)] = ArenaGen.STONE  # the mirror's slab, extended left
+			cells[Vector2i(col, row)] = ArenaGen.STONE  # raised shelf for the familiar bells
 	return cells
 
 
@@ -216,35 +216,9 @@ func _add_ponds() -> void:
 		add_child(pond)
 
 
-## Dummies to hit, and a turret to shoot at you.
+## No mobs in the waiting room; subclasses (Tutorial) override this to place targets.
 func _add_targets() -> void:
-	for entry in [["dummy", 16], ["dummy", 18], ["turret", 20], ["dummy", 25], ["dummy", 31],
-		["dummy", 33]]:
-		var col: int = entry[1]
-		var mob := ArenaSpawns.add_mob(self, entry[0],
-			Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col)))
-		mob.facing = -1.0
-		if Net.online():
-			_share_target(mob, col)
-
-
-## Under the dedicated server all dummies and turrets are server-authoritative: clients show
-## puppets that receive health, position, and turret shots from the server (#475 Phase C).
-func _share_target(mob: Mob, col: int) -> void:
-	mob.name = "Target%d" % col
-	mob.puppet = not Net.is_host()
-	mob.net_position = mob.global_position  # (they stand where they are put)
-	var shown := MultiplayerSynchronizer.new()
-	shown.name = &"Shown"
-	var config := SceneReplicationConfig.new()
-	config.add_property(NodePath(":hp"))
-	config.property_set_replication_mode(NodePath(":hp"),
-		SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
-	shown.replication_config = config
-	# (told only to machines that are in this room: the server comes here first)
-	shown.add_visibility_filter(func(peer: int) -> bool: return Net.is_here(peer))
-	Net.scenes_changed.connect(shown.update_visibility)
-	mob.add_child(shown)
+	pass
 
 
 ## Opens the portal to the sparring room at the level said. A new level replaces the old portal.
@@ -311,7 +285,7 @@ func _watch_the_level_zone() -> void:
 		_level_guide = LikenessGuide.new()
 		_level_guide.heading = "Chant of the Levels"
 		_level_guide.chant = " ".join(RitualInput.LEVEL_WORDS)
-		_level_guide.lead = "Say one of these words to set the level:"
+		_level_guide.lead = "Say one of these words to set the sparring level:"
 		add_child(_level_guide)
 	elif not here and _level_guide != null:
 		_level_guide.queue_free()

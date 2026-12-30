@@ -61,7 +61,8 @@ static func cast_origin(w: Wizard, origin: Vector2) -> Vector2:
 ## True while the wizard stands on something. A likeness is not moved by physics here, so it says
 ## what its own machine says.
 static func stands(w: Wizard) -> bool:
-	return w.marks & Wizard.GROUNDED != 0 if w.is_likeness() else w.is_on_floor()
+	return (w.marks & Wizard.GROUNDED != 0
+		if w.is_likeness() and not is_mine(w) else w.is_on_floor())
 
 
 ## What chance does to this wizard (see Dice).

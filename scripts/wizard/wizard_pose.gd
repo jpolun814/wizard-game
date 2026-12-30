@@ -124,7 +124,7 @@ func cast(spell: String, toward := 0.0) -> void:
 ## A pull (Black Hole, Thorn Whip) drags the wizard toward `toward`: they face it, as the animation
 ## has the pull coming from the front.
 func pulled(toward: Vector2) -> void:
-	if wizard.is_likeness():
+	if wizard.is_likeness() and not WizardNet.is_mine(wizard):
 		return  # (see `shoved`)
 	_pull_left = PULL_TIME
 	if absf(toward.x) > 1.0:
@@ -137,7 +137,7 @@ func pulled(toward: Vector2) -> void:
 ## only by the server's word: `tick` does not run on a likeness, so what it had turned by itself
 ## would stay so, and it would run backwards.
 func shoved(impulse: Vector2) -> void:
-	if impulse.length() < KNOCK_FROM or wizard.is_likeness():
+	if impulse.length() < KNOCK_FROM or (wizard.is_likeness() and not WizardNet.is_mine(wizard)):
 		return
 	_knock_left = KNOCK_TIME
 	_knock_air = 0.0

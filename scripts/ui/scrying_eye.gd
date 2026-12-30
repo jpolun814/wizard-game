@@ -62,17 +62,51 @@ func _ready() -> void:
 	_on_shown_or_hidden()
 
 
-## The window is seen through the same color as the screen: the world's grade, and the graveyard's
-## wash of gray. (Done when it is first shown, for the
+## The window is seen through the same background and color as the screen: the place's sky, the
+## world's grade, and the graveyard's wash of gray. (Done when it is first shown, for the
 ## world has chosen its colors by then.)
 func _dress() -> void:
 	if _dressed:
 		return
 	_dressed = true
+	_add_sky()
 	var grade := Grade.for_biome(arena.grade_biome)
 	if arena.grayed:
 		(grade.get_child(0).material as ShaderMaterial).set_shader_parameter("desaturate", 0.92)
 	_view.add_child(grade)
+
+
+## Adds the arena's fixed sky inside the subviewport: the main viewport's Backdrop sits on its own
+## CanvasLayer (so it never renders in this view) and its parallax layers are culled out.
+func _add_sky() -> void:
+	var place := _backdrop_place()
+	var spec: Dictionary = Backdrop.PLACES.get(place, {})
+	if spec.is_empty():
+		return
+	var sky_layer := CanvasLayer.new()
+	sky_layer.layer = -20
+	_view.add_child(sky_layer)
+	var fill := ColorRect.new()
+	fill.color = spec["fill"]
+	fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky_layer.add_child(fill)
+	if spec["sky"] != "":
+		var sky := TextureRect.new()
+		sky.texture = load(spec["sky"])
+		sky.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sky.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sky_layer.add_child(sky)
+
+
+func _backdrop_place() -> String:
+	if SurfaceGen.LOOKS.has(arena.grade_biome):
+		return SurfaceGen.LOOKS[arena.grade_biome]["backdrop"]
+	if ArenaGen.BIOMES.has(arena.biome):
+		return ArenaGen.BIOMES[arena.biome]["backdrop"]
+	return "cemetery"
 
 
 ## When the window is hidden nothing is drawn in it, and no ground is kept for it.
